@@ -16,6 +16,8 @@ built-in evaluation gate — synthesised *in your own process*: no server to
 start, no port to configure. [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M)
 is the default engine, with 54 voices across nine languages.**
 
+Drop a [⭐️](https://github.com/warith-harchaoui/speaker-helper) on GitHub if my help deserves it.
+
 speaker-helper is the counterpart of
 [`vocal-helper`](https://github.com/warith-harchaoui): where vocal-helper turns
 *speech into text*, speaker-helper turns **text into speech**. It gives you the

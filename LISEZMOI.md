@@ -17,6 +17,8 @@ serveur à lancer, aucun port à configurer.
 [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) est le moteur par défaut,
 avec 54 voix dans neuf langues.**
 
+Laissez une [⭐️](https://github.com/warith-harchaoui/speaker-helper) sur GitHub si mon aide le mérite.
+
 speaker-helper est le pendant de
 [`vocal-helper`](https://github.com/warith-harchaoui) : vocal-helper
 transforme la *parole en texte*, speaker-helper transforme le **texte en

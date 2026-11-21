@@ -716,7 +716,10 @@ def _run(ctx: click.Context, command: str, **fields: object) -> None:
 # verbosity everywhere in this suite. The version is passed explicitly: reading
 # it from the installed distribution metadata reports whatever was last
 # pip-installed, which an editable checkout then misreports.
-@click.group(context_settings={"help_option_names": ["-h", "--help"]})
+@click.group(
+    context_settings={"help_option_names": ["-h", "--help"]},
+    epilog="⭐️ on GitHub: https://github.com/warith-harchaoui/speaker-helper",
+)
 @click.version_option(__version__, "-V", "--version", package_name="speaker-helper")
 @click.option("--config", type=click.Path(path_type=Path), default=None, help="settings.yaml path.")
 @click.option(
