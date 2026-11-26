@@ -250,28 +250,23 @@ def _intensity_of(raw: str) -> float:
 
 
 def _pick_device() -> str:
-    """Name the accelerator the models load on, CPU only when there is none.
+    """Name the device the models load on: CPU unless told otherwise.
 
     Upstream ``from_pretrained`` keeps the device it is given and never looks
-    for a better one, so passing ``"cpu"`` left the GPU idle. Measured on an M2
-    Max (26 November 2026), one French paragraph with the Multilingual model:
-    4.9 s of compute per second of audio on CPU, 2.6 s on MPS. The MPS
-    fallback lets the few operators Metal lacks run on CPU instead of raising.
-    ``SPEAKER_HELPER_CHATTERBOX_DEVICE`` overrides the choice.
+    for a better one. MPS was tried on an M2 Max (26 November 2026): 1.9 times
+    faster on one French paragraph (2.6 s of compute per second of audio
+    against 4.9 s), but over a whole article its memory grew by about 75 MB
+    per sentence, and a single sentence once took the driver to 116 GB; the
+    run filled the disk with swap and was killed three hours in. CPU stays the
+    default until that is understood. ``SPEAKER_HELPER_CHATTERBOX_DEVICE``
+    (``mps``, ``cuda``) opts in.
     """
     import os
 
     forced = os.environ.get("SPEAKER_HELPER_CHATTERBOX_DEVICE")
-    if forced:
-        return forced
-    import torch
-
-    if torch.cuda.is_available():
-        return "cuda"
-    if torch.backends.mps.is_available():
+    if forced == "mps":
         os.environ.setdefault("PYTORCH_ENABLE_MPS_FALLBACK", "1")
-        return "mps"
-    return "cpu"
+    return forced or "cpu"
 
 
 class ChatterboxEngine:
