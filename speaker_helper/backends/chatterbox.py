@@ -46,15 +46,16 @@ from __future__ import annotations
 
 import asyncio
 import importlib
+import logging
 import threading
 import time
 from pathlib import Path
 from typing import Any
 
-import os_helper as osh
-
 from speaker_helper.config import Settings
 from speaker_helper.types import AudioResult, Voice, VoiceList, VoiceSample
+
+logger = logging.getLogger(__name__)
 
 #: ChatterboxTTS's native sample rate (24 kHz mono) — the same as Kokoro's,
 #: which is why a narration can mix engines without resampling.
@@ -248,6 +249,31 @@ def _intensity_of(raw: str) -> float:
         return {"low": 0.25, "medium": 0.5, "high": 0.85}.get(str(raw).lower(), 0.5)
 
 
+def _pick_device() -> str:
+    """Name the accelerator the models load on, CPU only when there is none.
+
+    Upstream ``from_pretrained`` keeps the device it is given and never looks
+    for a better one, so passing ``"cpu"`` left the GPU idle. Measured on an M2
+    Max (26 November 2026), one French paragraph with the Multilingual model:
+    4.9 s of compute per second of audio on CPU, 2.6 s on MPS. The MPS
+    fallback lets the few operators Metal lacks run on CPU instead of raising.
+    ``SPEAKER_HELPER_CHATTERBOX_DEVICE`` overrides the choice.
+    """
+    import os
+
+    forced = os.environ.get("SPEAKER_HELPER_CHATTERBOX_DEVICE")
+    if forced:
+        return forced
+    import torch
+
+    if torch.cuda.is_available():
+        return "cuda"
+    if torch.backends.mps.is_available():
+        os.environ.setdefault("PYTORCH_ENABLE_MPS_FALLBACK", "1")
+        return "mps"
+    return "cpu"
+
+
 class ChatterboxEngine:
     """The Chatterbox backend: cloning, and an emotion dial.
 
@@ -361,15 +387,14 @@ class ChatterboxEngine:
                     "upgrade it with:\n"
                     "    pip install -U 'speaker-helper[chatterbox]' chatterbox-tts"
                 ) from None
-        # device="cpu" is the floor, not the choice: the class detects an
-        # accelerator itself and uses it when there is one.
         # Say which model actually answers. The variant is picked from the
         # language, not from config, so without this line nothing in a log or
         # an eval report distinguishes English (Turbo) from every other
         # language (Multilingual) — two different models behind one backend
         # name, and the owner's offline matrix treats them as distinct cells.
-        osh.info("chatterbox: loading the %s model", variant)
-        return cls.from_pretrained(device="cpu")
+        device = _pick_device()
+        logger.info("chatterbox: loading the %s model on %s", variant, device)
+        return cls.from_pretrained(device=device)
 
     async def aclose(self) -> None:
         """Drop the models so torch can free them."""
