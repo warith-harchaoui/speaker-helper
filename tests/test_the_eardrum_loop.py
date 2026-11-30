@@ -301,6 +301,12 @@ def test_discovery_finds_names_acronyms_and_brands_but_not_sentence_openers() ->
     ]
 
 
+def test_a_common_word_capitalised_mid_text_is_not_a_name() -> None:
+    """ "Les" after a parenthesis is the article the text also writes "les"."""
+    found = discover("Deux tables (Les ventes) et les clients à Grasse.", "fr")
+    assert [d.word for d in found] == ["Grasse"]
+
+
 def test_a_name_in_several_words_is_one_phrase_unless_said_apart() -> None:
     """ "Van Gogh" stays whole; "Richard Feynman" gives way to "Feynman"."""
     found = {

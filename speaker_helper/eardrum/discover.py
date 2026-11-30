@@ -10,7 +10,9 @@ says it wrong. This module reads the text first and lists the words at risk,
 each with the reasons it was picked:
 
 ``proper``
-    Capitalised, but not because it opens a sentence ("Feynman", "Grasse").
+    Capitalised, but not because it opens a sentence ("Feynman", "Grasse"),
+    and never written in lowercase elsewhere in the same text (a "Les" after
+    a title is the article "les", not a name).
 ``acronym``
     Two or more capitals and no lowercase ("ONU", "BMAD", "GPT-4").
 ``mixed``
@@ -256,12 +258,21 @@ def discover(
     # "l'ONU" is checked as "ONU" and nothing else changes).
     tokens = [_strip_elision(text, m) for m in _WORD.finditer(text)]
     plain_words: list[str] = []
+    # A capital proves nothing about a word the same text also writes in
+    # lowercase: "Les" after a title, a dash or a parenthesis is still the
+    # article "les". Flagging it sends a common word to a foreign dictionary
+    # (Catalan "les", Dutch "son") and the verified respelling then applies to
+    # every occurrence, case-insensitively: on 30 November 2026 six French
+    # narrations came out saying "èst" for "est" and "lèss" for "les".
+    lowercase_forms = {t.group(0) for t in tokens if t.group(0).islower()}
     i = 0
     while i < len(tokens):
         match = tokens[i]
         token = match.group(0)
         initial = bool(_SENTENCE_END.search(text[: match.start()]))
         reasons = _shape_reasons(token, initial)
+        if reasons == ["proper"] and token.casefold() in lowercase_forms:
+            reasons = []
         span_end = match.end()
         word = token
         if reasons == ["proper"] or (initial and token[:1].isupper() and not reasons):
