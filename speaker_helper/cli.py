@@ -58,6 +58,7 @@ Warith HARCHAOUI — https://linkedin.com/in/warith-harchaoui
 from __future__ import annotations
 
 import asyncio
+import logging
 import sys
 from pathlib import Path
 from types import SimpleNamespace
@@ -76,6 +77,8 @@ if TYPE_CHECKING:
     # (these pull in optional/heavier modules used by a subset of commands).
     from speaker_helper.eval import Thresholds
     from speaker_helper.transcription import VocalHelperTranscriber
+
+logger = logging.getLogger(__name__)
 
 
 def _settings_from_args(args: SimpleNamespace) -> Settings:
@@ -121,7 +124,7 @@ def _cmd_synth(args: SimpleNamespace, settings: Settings) -> int:
     text = args.text if args.text is not None else sys.stdin.read()
     # Refuse to synthesise nothing: a blank input is a usage error (exit 2).
     if not text or not text.strip():
-        osh.error("no text provided (argument or stdin)")
+        logger.error("no text provided (argument or stdin)")
         return 2
 
     if args.stream:
@@ -152,7 +155,7 @@ def _cmd_synth(args: SimpleNamespace, settings: Settings) -> int:
                         first_ttfa = chunk.ttfa_s
                     total_audio += chunk.audio.duration_s
                     buffers.append(chunk.audio.wav_bytes)
-                    osh.info(
+                    logger.info(
                         "chunk %d: %.2fs audio (RTF %.2f)",
                         chunk.seq,
                         chunk.audio.duration_s,
@@ -160,7 +163,7 @@ def _cmd_synth(args: SimpleNamespace, settings: Settings) -> int:
                     )
                 # Stitch the streamed chunks into a single output WAV.
                 _concat_wavs(buffers, args.out)
-                osh.info(
+                logger.info(
                     "streamed %.2fs audio to %s (TTFA %.2fs)",
                     total_audio,
                     args.out,
@@ -172,7 +175,7 @@ def _cmd_synth(args: SimpleNamespace, settings: Settings) -> int:
                 result.write_audio(
                     args.out, bitrate=getattr(args, "bitrate", DEFAULT_SPEECH_BITRATE)
                 )
-                osh.info(
+                logger.info(
                     "wrote %s (%.2fs audio, RTF %.2f)", args.out, result.duration_s, result.rtf
                 )
         return 0
@@ -257,7 +260,7 @@ def _cmd_eardrum(args: SimpleNamespace, settings: Settings) -> int:
         text = Path(args.text_file).read_text(encoding="utf-8")
     words = [w.strip() for w in (args.words or "").split(",") if w.strip()]
     if args.listen_all and text is None:
-        osh.error("--listen-all needs a TEXT_FILE to listen to")
+        logger.error("--listen-all needs a TEXT_FILE to listen to")
         return 2
     report = run_eardrum(
         settings,
@@ -297,7 +300,7 @@ def _eardrum_prosody(args: SimpleNamespace, settings: Settings) -> int:
     from speaker_helper.eardrum.expressive import run_prosody, segments_from_text
 
     if args.text_file is None:
-        osh.error("--prosody needs a TEXT_FILE (narration JSON or plain text)")
+        logger.error("--prosody needs a TEXT_FILE (narration JSON or plain text)")
         return 2
     raw = Path(args.text_file).read_text(encoding="utf-8")
     if str(args.text_file).endswith(".json"):
@@ -418,14 +421,14 @@ def _cmd_route(args: SimpleNamespace, settings: Settings) -> int:
         )
     except ValueError as exc:
         # An infeasible/invalid request is a usage error, not a crash.
-        osh.error("routing failed: %s", exc)
+        logger.error("routing failed: %s", exc)
         return 2
     # Optional machine-readable dump before the human summary.
     if args.json_out is not None:
         args.json_out.write_text(
             json.dumps(decision.to_dict(), ensure_ascii=False, indent=2), encoding="utf-8"
         )
-        osh.info("wrote decision JSON to %s", args.json_out)
+        logger.info("wrote decision JSON to %s", args.json_out)
     # User-facing verdict on stdout: the headline choice plus the justification.
     # No RTF on an offline verdict. Speed is not an objective there, so the
     # router hands us mean_rtf=None; printing "mean_rtf=n/a" would still put the
@@ -545,7 +548,7 @@ def _cmd_eval_multilang(args: SimpleNamespace, settings: Settings, thresholds: T
                 ),
                 encoding="utf-8",
             )
-            osh.info("wrote JSON matrix to %s", args.json_out)
+            logger.info("wrote JSON matrix to %s", args.json_out)
         return 0 if all(r.passed for r in reports.values()) else 1
 
     return asyncio.run(run())
@@ -570,7 +573,7 @@ def _cmd_speak_from(args: SimpleNamespace, settings: Settings) -> int:
         """
         # youtube/podcast sources need a URL; the mic source does not.
         if args.source in ("youtube", "podcast") and not args.url:
-            osh.error("--url is required for the %s source", args.source)
+            logger.error("--url is required for the %s source", args.source)
             return 2
         # Build the source adapter matching the requested origin.
         if args.source == "youtube":
@@ -582,7 +585,7 @@ def _cmd_speak_from(args: SimpleNamespace, settings: Settings) -> int:
         async with Speaker(settings) as spk:
             result = await revoice(src, spk)
             result.write_audio(args.out, bitrate=getattr(args, "bitrate", DEFAULT_SPEECH_BITRATE))
-            osh.info(
+            logger.info(
                 "re-voiced %s -> %s (%.2fs audio, RTF %.2f)",
                 src.origin,
                 args.out,
@@ -625,7 +628,7 @@ def _cmd_eval(args: SimpleNamespace, settings: Settings) -> int:
             args.json_out.write_text(
                 json.dumps(report.to_dict(), ensure_ascii=False, indent=2), encoding="utf-8"
             )
-            osh.info("wrote JSON report to %s", args.json_out)
+            logger.info("wrote JSON report to %s", args.json_out)
         # User-facing verdict on stdout so it is greppable / pipeable.
         sys.stdout.write(
             f"backend={report.backend} engine={settings.engine} cases={report.n_cases}\n"

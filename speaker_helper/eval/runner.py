@@ -38,10 +38,9 @@ Warith HARCHAOUI — https://linkedin.com/in/warith-harchaoui
 
 from __future__ import annotations
 
+import logging
 from dataclasses import asdict, dataclass, field
 from typing import Protocol, runtime_checkable
-
-import os_helper as osh
 
 from speaker_helper.eval.dataset import EvalCase, load_dataset
 from speaker_helper.eval.metrics import (
@@ -54,6 +53,8 @@ from speaker_helper.eval.metrics import (
 from speaker_helper.eval.priors import engine_quality_prior
 from speaker_helper.eval.thresholds import Thresholds
 from speaker_helper.speaker import Speaker
+
+logger = logging.getLogger(__name__)
 
 
 @runtime_checkable
@@ -226,7 +227,7 @@ async def run_eval(
     for case in cases:
         results.append(await _run_case(speaker, case, transcriber))
         # Log each case's headline numbers as it lands for live progress.
-        osh.info(
+        logger.info(
             "eval %s: rtf=%.3f anomalies=%s", case.id, results[-1].rtf, results[-1].anomalies or "-"
         )
 
@@ -278,7 +279,7 @@ async def _run_case(
             result.wer = round(word_error_rate(case.reference, hyp), 4)
             result.chrf = round(chrf(case.reference, hyp), 4)
         except Exception as exc:  # noqa: BLE001 - transcription is best-effort
-            osh.warning("transcription failed for %s: %s", case.id, exc)
+            logger.warning("transcription failed for %s: %s", case.id, exc)
     return result
 
 

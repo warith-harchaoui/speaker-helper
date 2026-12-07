@@ -41,6 +41,7 @@ Warith HARCHAOUI — https://linkedin.com/in/warith-harchaoui
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol
 
@@ -50,6 +51,8 @@ from speaker_helper.types import AudioResult
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
     from speaker_helper.speaker import Speaker
+
+logger = logging.getLogger(__name__)
 
 
 class _Transcriber(Protocol):
@@ -136,7 +139,7 @@ def from_youtube(
     """
     # Resolve the optional youtube-helper backend, then pull the audio track.
     yh = _require("youtube_helper", "youtube")
-    osh.info("downloading YouTube audio: %s", url)
+    logger.info("downloading YouTube audio: %s", url)
     path = yh.download_audio(url, output_path=output_path, target_sample_rate=sample_rate)
     # Fetch the title separately: it is a nice-to-have label, not essential.
     title = ""
@@ -182,7 +185,7 @@ def from_podcast(feed_url: str, *, output_path: str | None = None) -> SourceAudi
         output_path = osh.join(
             osh.make_temporary_directory(prefix="speaker-helper-"), "episode.mp3"
         )
-    osh.info("downloading podcast episode: %s", episode.get("title", enclosure))
+    logger.info("downloading podcast episode: %s", episode.get("title", enclosure))
     osh.download_file(enclosure, output_path)
     return SourceAudio(path=output_path, origin="podcast", title=episode.get("title", ""))
 
@@ -230,7 +233,7 @@ async def from_microphone(
     # Frames arrive every ``frame_ms``; convert the requested seconds into a
     # frame budget so the capture stops itself at the right length.
     max_frames = max(1, int(seconds * 1000 / frame_ms))
-    osh.info("recording %.1fs from microphone (%s)", seconds, getattr(source, "name", "default"))
+    logger.info("recording %.1fs from microphone (%s)", seconds, getattr(source, "name", "default"))
     # Collect the per-frame PCM arrays, then concatenate into one signal.
     chunks: list = []
     async for frame in ch.iter_mic_audio(
@@ -301,6 +304,6 @@ async def revoice(
     # An empty transcript means there is nothing to synthesise — bail out.
     if not text or not text.strip():
         raise ValueError(f"transcription of {path!r} produced no text to speak")
-    osh.info("re-voicing %d characters transcribed from %s", len(text), path)
+    logger.info("re-voicing %d characters transcribed from %s", len(text), path)
     # Speak the transcript back through the speaker (cloned voice / new language).
     return await speaker.say(text, language=language)

@@ -32,14 +32,15 @@ Warith HARCHAOUI — https://linkedin.com/in/warith-harchaoui
 from __future__ import annotations
 
 import dataclasses
-
-import os_helper as osh
+import logging
 
 from speaker_helper.config import Settings
 from speaker_helper.eval.dataset import load_dataset
 from speaker_helper.eval.runner import EvalReport, Transcriber, run_eval
 from speaker_helper.eval.thresholds import Thresholds
 from speaker_helper.speaker import Speaker
+
+logger = logging.getLogger(__name__)
 
 
 async def run_multilang_eval(
@@ -85,7 +86,7 @@ async def run_multilang_eval(
         settings = dataclasses.replace(base_settings, language=lang, voice_id="")
         # Load this language's bundled reference set (raises if none ships).
         cases = load_dataset(language=lang)
-        osh.info("measuring language %s (%d cases)", lang, len(cases))
+        logger.info("measuring language %s (%d cases)", lang, len(cases))
         # A fresh Speaker per language isolates model/voice state between runs.
         async with Speaker(settings) as spk:
             # The warm-up is run_eval's own business now, so it is passed

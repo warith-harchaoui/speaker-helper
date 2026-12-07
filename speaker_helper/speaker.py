@@ -31,12 +31,11 @@ Warith HARCHAOUI — https://linkedin.com/in/warith-harchaoui
 from __future__ import annotations
 
 import asyncio
+import logging
 import time
 from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Any
-
-import os_helper as osh
 
 from speaker_helper.config import Settings
 from speaker_helper.engine import TTSEngine, create_engine
@@ -51,6 +50,8 @@ from speaker_helper.narration import (
 )
 from speaker_helper.text import chunk_for_streaming
 from speaker_helper.types import AudioResult, StreamChunk, VoiceList, VoiceSample
+
+logger = logging.getLogger(__name__)
 
 
 class Speaker:
@@ -211,7 +212,7 @@ class Speaker:
         req = RouteRequest(condition=condition, language=language, **route_kwargs)  # type: ignore[arg-type]
         decision = route_fn(req)
         # Log the justification so the operating-point choice is visible, not magic.
-        osh.info("router: %s", decision.justification)
+        logger.info("router: %s", decision.justification)
         spk = cls(
             decision.apply(settings),
             engine=engine,
@@ -245,9 +246,9 @@ class Speaker:
         """
         try:
             await self.engine.synthesize(".", language=self.settings.language)
-            osh.info("engine warm-up complete (backend=%s)", self.settings.backend)
+            logger.info("engine warm-up complete (backend=%s)", self.settings.backend)
         except Exception as exc:  # noqa: BLE001 - warm-up is best-effort
-            osh.warning("engine warm-up failed (continuing): %s", exc)
+            logger.warning("engine warm-up failed (continuing): %s", exc)
 
     async def __aenter__(self) -> Speaker:
         """Enter the async context, returning this speaker unchanged.
@@ -814,7 +815,7 @@ class Speaker:
         # Synthesise synchronously, then persist the raw WAV bytes to disk.
         result = self.say_sync(text, language=language)
         Path(path).write_bytes(result.wav_bytes)
-        osh.info("wrote %s (%.2fs audio, RTF %.2f)", path, result.duration_s, result.rtf)
+        logger.info("wrote %s (%.2fs audio, RTF %.2f)", path, result.duration_s, result.rtf)
         return result
 
 

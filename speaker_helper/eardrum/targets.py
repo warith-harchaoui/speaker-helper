@@ -38,6 +38,7 @@ from __future__ import annotations
 
 import datetime as _dt
 import json
+import logging
 import random
 import re
 import time
@@ -48,10 +49,11 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
-import os_helper as osh
 import yaml
 
 from speaker_helper import __version__
+
+logger = logging.getLogger(__name__)
 
 #: Where looked-up targets persist, one file per machine.
 TARGET_CACHE: Path = Path.home() / ".cache" / "speaker-helper" / "eardrum" / "targets.yaml"
@@ -395,17 +397,17 @@ class PoliteClient:
                     return json.loads(response.read().decode("utf-8"))
             except urllib.error.HTTPError as exc:
                 if exc.code not in (429, 503):
-                    osh.warning("eardrum: %s answered %s for %s", host, exc.code, full)
+                    logger.warning("eardrum: %s answered %s for %s", host, exc.code, full)
                     return None
                 retry_after = float(exc.headers.get("Retry-After") or 0)
             except (urllib.error.URLError, TimeoutError, OSError) as exc:
-                osh.warning("eardrum: %s unreachable (%s)", host, exc)
+                logger.warning("eardrum: %s unreachable (%s)", host, exc)
             # Full jitter, with the server's Retry-After as a floor.
             wait = max(retry_after, random.uniform(0, min(self.cap, self.base * 2**attempt)))
-            osh.info("eardrum: %s refused, waiting %.1fs before retrying", host, wait)
+            logger.info("eardrum: %s refused, waiting %.1fs before retrying", host, wait)
             self._sleep(wait)
         self.refused_hosts.add(host)
-        osh.warning("eardrum: %s kept refusing; no more requests to it this run", host)
+        logger.warning("eardrum: %s kept refusing; no more requests to it this run", host)
         return None
 
 
@@ -547,7 +549,7 @@ class TargetResolver:
                 try:
                     self._cache = yaml.safe_load(self.cache_path.read_text(encoding="utf-8")) or {}
                 except Exception as exc:  # noqa: BLE001 - a cache must never break the loop
-                    osh.warning("eardrum: unreadable target cache %s (%s)", self.cache_path, exc)
+                    logger.warning("eardrum: unreadable target cache %s (%s)", self.cache_path, exc)
         return self._cache
 
     def _save(self) -> None:
@@ -562,7 +564,7 @@ class TargetResolver:
                 encoding="utf-8",
             )
         except OSError as exc:
-            osh.warning("eardrum: could not write target cache %s (%s)", self.cache_path, exc)
+            logger.warning("eardrum: could not write target cache %s (%s)", self.cache_path, exc)
 
     def web_candidates(self, word: str, language: str) -> list[tuple[str, str, str, str]]:
         """Web transcriptions of ``word``, from the cache or a fresh lookup.

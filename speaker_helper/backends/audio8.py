@@ -52,6 +52,7 @@ from __future__ import annotations
 import asyncio
 import importlib.metadata
 import importlib.util
+import logging
 import time
 from pathlib import Path
 from typing import Any
@@ -60,6 +61,8 @@ import os_helper as osh
 
 from speaker_helper.config import Settings
 from speaker_helper.types import AudioResult, Voice, VoiceList, VoiceSample
+
+logger = logging.getLogger(__name__)
 
 #: The rate this wrapper lays audio out at — the same as kokoro, chatterbox and
 #: kyutai, so a narration can mix engines.
@@ -340,7 +343,7 @@ class Audio8Engine:
                 f"{self.ENGINE} cannot run here: {problem}. On a Mac, install with:\n"
                 f"    pip install 'speaker-helper[{self.ENGINE}]'"
             )
-        osh.info(
+        logger.info(
             "%s: loading %s — first time downloads %s", self.ENGINE, self._repo, self.DOWNLOAD_SIZE
         )
         return _MlxAudio8(self._repo)
@@ -412,7 +415,7 @@ class Audio8Engine:
         if budget and frames >= budget:
             # The take ran into its budget instead of ending on the model's own
             # stop token: the tail of the text is missing. Said, not hidden.
-            osh.warning(
+            logger.warning(
                 "%s: generation hit its %d-frame budget; the end of %r may be cut",
                 self.ENGINE,
                 budget,

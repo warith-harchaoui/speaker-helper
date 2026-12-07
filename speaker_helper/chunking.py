@@ -37,12 +37,13 @@ Warith HARCHAOUI — https://linkedin.com/in/warith-harchaoui
 from __future__ import annotations
 
 import json
+import logging
 import re
-
-import os_helper as osh
 
 from speaker_helper.config import Settings
 from speaker_helper.text import merge_short_fragments, split_sentences
+
+logger = logging.getLogger(__name__)
 
 #: Default per-chunk budget, in characters. ~500 characters is ~30 seconds of
 #: speech — inside every backend's comfort zone (Chatterbox degrades past
@@ -107,7 +108,7 @@ def chunk_long_text(text: str, language: str, settings: Settings) -> list[str]:
         chunks.append(" ".join(sentences[cursor : cursor + size]))
         cursor += size
     chunks = merge_short_fragments(chunks)
-    osh.info(
+    logger.info(
         "chunking: %d chars -> %d chunk(s) of %s sentences",
         len(text),
         len(chunks),
@@ -185,7 +186,7 @@ def _llm_group_sizes(sentences: list[str], language: str, max_chars: int) -> lis
     try:
         model = be.text_model()
     except Exception as exc:  # noqa: BLE001 - no env file / no detection yet
-        osh.warning("chunking: best-engine-ai-helper could not resolve a model (%s)", exc)
+        logger.warning("chunking: best-engine-ai-helper could not resolve a model (%s)", exc)
         return None
     # The model sees numbered sentence *previews* with their lengths — enough
     # to spot topic boundaries, cheap enough to answer in a couple of seconds.
@@ -224,10 +225,10 @@ def _llm_group_sizes(sentences: list[str], language: str, max_chars: int) -> lis
             )
             answer = str(reply["message"]["content"])
         except Exception as exc:  # noqa: BLE001 - daemon down, model missing, ...
-            osh.warning("chunking: LLM call failed (%s) — packing greedily", exc)
+            logger.warning("chunking: LLM call failed (%s) — packing greedily", exc)
             return None
     except Exception as exc:  # noqa: BLE001 - daemon down, model missing, ...
-        osh.warning("chunking: LLM call failed (%s) — packing greedily", exc)
+        logger.warning("chunking: LLM call failed (%s) — packing greedily", exc)
         return None
     return _validate_group_sizes(answer, expected_total=len(sentences))
 

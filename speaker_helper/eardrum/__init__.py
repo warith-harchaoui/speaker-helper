@@ -44,12 +44,11 @@ from __future__ import annotations
 
 import asyncio
 import datetime as _dt
+import logging
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
-
-import os_helper as osh
 
 from speaker_helper.config import Settings
 from speaker_helper.eardrum.discover import _WORD, Discovered, discover
@@ -62,6 +61,8 @@ from speaker_helper.eardrum.loop import (
 )
 from speaker_helper.eardrum.targets import TargetResolver
 from speaker_helper.lexicon import Lexicon, _language_key, verified_path_for
+
+logger = logging.getLogger(__name__)
 
 #: Where reports go, mirroring the Eyeball Loop's ``.private/ralph-loop/``.
 DEFAULT_OUT = Path(".private") / "eardrum-loop"
@@ -372,7 +373,7 @@ async def run_eardrum_async(
         if listen_everything and text:
             spk.lexicon = lexicon
             for word, score, sentence in await listen_all(spk, ear, text, language):
-                osh.info(
+                logger.info(
                     "eardrum: heard %r far from its reading (%.2f) in: %s", word, score, sentence
                 )
                 known = {j.word.casefold(): j for j in jobs}
@@ -384,7 +385,7 @@ async def run_eardrum_async(
                     jobs.append(
                         WordJob(word=word, language=language, entry=entry, reasons=["heard"])
                     )
-        osh.info("eardrum: %d word(s) to check on %s (%s)", len(jobs), engine, language)
+        logger.info("eardrum: %d word(s) to check on %s (%s)", len(jobs), engine, language)
         listener = Listener(spk, ear, _espeak(), out)
         for job in jobs:
             current = _current_respelling(lexicon, job.word, language, engine)

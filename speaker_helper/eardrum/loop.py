@@ -44,13 +44,13 @@ from __future__ import annotations
 
 import datetime as _dt
 import io
+import logging
 import re
 from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
-import os_helper as osh
 import yaml
 
 from speaker_helper.eardrum.ear import Ear, HeardPhone
@@ -63,6 +63,8 @@ from speaker_helper.lexicon import (
     _language_key,
     _validate_respelling,
 )
+
+logger = logging.getLogger(__name__)
 
 #: Below this score a take counts as said right. Calibrated on chatterbox
 #: French takes: "Faïnemane" heard as ``s a i n m a n`` against
@@ -359,7 +361,7 @@ def propose_respelling(
     try:
         model = be.text_model()
     except Exception as exc:  # noqa: BLE001 - no env file / no detection yet
-        osh.warning("eardrum: best-engine-ai-helper could not resolve a model (%s)", exc)
+        logger.warning("eardrum: best-engine-ai-helper could not resolve a model (%s)", exc)
         return ""
     tried = {a.candidate.casefold() for a in history}
     messages: list[dict[str, str]] = [
@@ -374,7 +376,7 @@ def propose_respelling(
                 think=False,
             )
         except Exception as exc:  # noqa: BLE001 - daemon down, model missing, old client
-            osh.warning(
+            logger.warning(
                 "eardrum: the local LLM %r did not answer (%s). Pull it (`ollama pull "
                 "%s`) or name an installed one with BEST_LLM_TEXT.",
                 model,
@@ -570,7 +572,7 @@ class Listener:
                     take.clip = f"audio/{slug(job.word)}/{name}-word.wav"
             result.takes.append(take)
         result.score = round(sum(t.score for t in result.takes) / len(result.takes), 4)
-        osh.info(
+        logger.info(
             "eardrum: %s ← %r (%s): %.3f, heard /%s/",
             job.word,
             candidate,

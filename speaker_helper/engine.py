@@ -55,15 +55,16 @@ from __future__ import annotations
 
 import dataclasses
 import io
+import logging
 import math
 import wave
 from collections.abc import Callable
 from typing import Protocol, runtime_checkable
 
-import os_helper as osh
-
 from speaker_helper.config import Settings
 from speaker_helper.types import AudioResult, Voice, VoiceList, VoiceSample
+
+logger = logging.getLogger(__name__)
 
 
 @runtime_checkable
@@ -203,9 +204,9 @@ def resolve_auto(settings: Settings) -> Settings:
         # *question*, but it must not leave `synth --stream` with no engine at
         # all, so we fall back to the owner's stated streaming default. Said out
         # loud: a silent fallback is how a default stops matching its docs.
-        osh.info("backend=auto: router declined (%s); falling back to kokoro", exc)
+        logger.info("backend=auto: router declined (%s); falling back to kokoro", exc)
         return dataclasses.replace(settings, backend="kokoro", engine="kokoro")
-    osh.info("backend=auto -> %s. %s", decision.backend, decision.justification)
+    logger.info("backend=auto -> %s. %s", decision.backend, decision.justification)
     return dataclasses.replace(settings, backend=decision.backend, engine=decision.engine)
 
 

@@ -40,15 +40,16 @@ Warith HARCHAOUI — https://linkedin.com/in/warith-harchaoui
 from __future__ import annotations
 
 import json
+import logging
 import re
 from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
-import os_helper as osh
-
 from speaker_helper.eardrum.intonation import ExpectedContour, contour_agrees, expected_contour
 from speaker_helper.eardrum.prosody import ProsodyFeatures, arousal_shift, average_features
+
+logger = logging.getLogger(__name__)
 
 #: The narration's emotion tags (the chatterbox vocabulary) → the arousal
 #: each one means. Valence is deliberately absent: the voice does not carry it
@@ -148,7 +149,7 @@ def infer_expression(sentence: str, language: str) -> TextExpression | None:
     try:
         model = be.text_model()
     except Exception as exc:  # noqa: BLE001 - no env file / no detection yet
-        osh.warning("eardrum: best-engine-ai-helper could not resolve a model (%s)", exc)
+        logger.warning("eardrum: best-engine-ai-helper could not resolve a model (%s)", exc)
         return None
     tags = ", ".join(sorted(TAG_AROUSAL))
     prompt = (
@@ -180,7 +181,7 @@ def infer_expression(sentence: str, language: str) -> TextExpression | None:
         )
         return parse_expression(str(reply["message"]["content"]))
     except Exception as exc:  # noqa: BLE001 - daemon down, model missing, old client
-        osh.warning("eardrum: the local LLM did not read the sentence (%s)", exc)
+        logger.warning("eardrum: the local LLM did not read the sentence (%s)", exc)
         return None
 
 
@@ -793,7 +794,7 @@ async def run_prosody_async(
                     save=save,
                 )
             )
-            osh.info("eardrum prosody: %s — %s", segment["text"][:60], results[-1].verdict)
+            logger.info("eardrum prosody: %s — %s", segment["text"][:60], results[-1].verdict)
     finally:
         if own:
             await spk.aclose()

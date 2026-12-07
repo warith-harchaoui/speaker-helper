@@ -45,6 +45,7 @@ from __future__ import annotations
 
 import base64
 import json
+import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -56,6 +57,8 @@ from pydantic import BaseModel, Field
 from speaker_helper.config import Settings
 from speaker_helper.speaker import Speaker
 from speaker_helper.types import VoiceSample
+
+logger = logging.getLogger(__name__)
 
 
 class SynthRequest(BaseModel):
@@ -393,7 +396,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 yield f"event: error\ndata: {json.dumps({'detail': str(exc)})}\n\n".encode()
             # Engine failures mid-stream: log and tell the client via an error frame.
             except Exception as exc:  # noqa: BLE001 - surface engine failures to the client
-                osh.warning("stream failed: %s", exc)
+                logger.warning("stream failed: %s", exc)
                 yield f"event: error\ndata: {json.dumps({'detail': str(exc)})}\n\n".encode()
 
         return StreamingResponse(events(), media_type="text/event-stream")
@@ -634,7 +637,7 @@ def _mount_mcp(app: FastAPI) -> None:
         else:  # pragma: no cover - legacy fastapi-mcp
             server.mount()
     except Exception as exc:  # pragma: no cover - version-pairing guard
-        osh.warning(
+        logger.warning(
             f"MCP surface not mounted ({type(exc).__name__}: {exc}). The HTTP "
             f"API is unaffected; `pip install 'speaker-helper[mcp]'` installs "
             f"a pairing known to work."
@@ -659,11 +662,11 @@ def _mount_gui(app: FastAPI) -> None:
     gui_dir = Path(__file__).parent / "gui"
     if not osh.file_exists(str(gui_dir / "index.html")):
         # Missing assets are not fatal — the JSON API works without the GUI.
-        osh.warning("GUI assets not found at %s; not serving the web UI", gui_dir)
+        logger.warning("GUI assets not found at %s; not serving the web UI", gui_dir)
         return
     # Mounted at "/" with html=True: "/" -> index.html, "/app.js" -> app.js.
     app.mount("/", StaticFiles(directory=str(gui_dir), html=True), name="gui")
-    osh.info("GUI mounted at /")
+    logger.info("GUI mounted at /")
 
 
 def serve(settings: Settings | None = None, *, host: str = "127.0.0.1", port: int = 8080) -> None:
@@ -681,7 +684,7 @@ def serve(settings: Settings | None = None, *, host: str = "127.0.0.1", port: in
     # Import uvicorn lazily so the core package never requires the server extra.
     import uvicorn
 
-    osh.info("starting speaker-helper API on %s:%d", host, port)
+    logger.info("starting speaker-helper API on %s:%d", host, port)
     # Blocking call: hands control to uvicorn's event loop until interrupted.
     uvicorn.run(create_app(settings), host=host, port=port)
 

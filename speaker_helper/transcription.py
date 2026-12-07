@@ -32,9 +32,12 @@ from __future__ import annotations
 
 import asyncio
 import io
+import logging
 from pathlib import Path
 
 import os_helper as osh
+
+logger = logging.getLogger(__name__)
 
 # whisper.cpp consumes 16 kHz mono PCM; we resample/downmix to that.
 _ASR_SAMPLE_RATE = 16000
@@ -144,13 +147,13 @@ def ensure_transcript(audio_path: str | Path, *, language: str = "fr") -> str:
         if cached:
             return cached
     # Cache miss: run ASR once...
-    osh.info("transcribing %s with vocal-helper (cached to %s)", audio_path, sidecar)
+    logger.info("transcribing %s with vocal-helper (cached to %s)", audio_path, sidecar)
     text = transcribe_file(audio_path, language=language)
     # ...and persist the result for next time (never fatal if the write fails).
     try:
         sidecar.write_text(text + "\n", encoding="utf-8")
     except OSError as exc:  # caching is best-effort
-        osh.warning("could not cache transcript to %s: %s", sidecar, exc)
+        logger.warning("could not cache transcript to %s: %s", sidecar, exc)
     return text
 
 

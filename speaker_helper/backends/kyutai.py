@@ -55,6 +55,7 @@ import asyncio
 import importlib
 import importlib.util
 import json
+import logging
 import time
 from pathlib import Path
 from typing import Any
@@ -63,6 +64,8 @@ import os_helper as osh
 
 from speaker_helper.config import Settings
 from speaker_helper.types import AudioResult, Voice, VoiceList, VoiceSample
+
+logger = logging.getLogger(__name__)
 
 #: Mimi (Kyutai's codec) decodes at 24 kHz mono — the same rate as kokoro and
 #: chatterbox, which is why a narration can mix engines without resampling.
@@ -476,7 +479,7 @@ class KyutaiEngine:
                 "Install one with:\n"
                 "    pip install 'speaker-helper[kyutai]'"
             )
-        osh.info(
+        logger.info(
             "kyutai: loading %s as %s — first time downloads ~3 GB",
             self._repo,
             self._implementation,
@@ -543,7 +546,7 @@ class KyutaiEngine:
         if lang not in SUPPORTED_LANGUAGES:
             # Reported rather than hidden: the audio alone will not make it
             # obvious to a caller who does not speak the language either.
-            osh.warning(
+            logger.warning(
                 "kyutai: %s only speaks %s; %r will be read bilingually",
                 self._repo,
                 "/".join(SUPPORTED_LANGUAGES),

@@ -48,16 +48,18 @@ Warith HARCHAOUI — https://linkedin.com/in/warith-harchaoui
 
 from __future__ import annotations
 
+import logging
 import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-import os_helper as osh
 import yaml
 
 from speaker_helper.config import Settings
+
+logger = logging.getLogger(__name__)
 
 #: The wildcard language: an entry carrying it applies to every language.
 #: Useful for brand names that are mangled the same way everywhere.
@@ -214,7 +216,7 @@ class Lexicon:
             # dropped with a warning rather than crashing the whole file.
             word = str(raw.get("word") or "").strip()
             if not word:
-                osh.warning("lexicon: skipping an entry with no `word`: %r", raw)
+                logger.warning("lexicon: skipping an entry with no `word`: %r", raw)
                 continue
             entries.append(
                 LexiconEntry(
@@ -446,7 +448,7 @@ class Lexicon:
         derived = _llm_respelling(entry.word, target, ipa=entry.ipa)
         if not derived:
             self._llm_failed.add(cache_key)
-            osh.warning(
+            logger.warning(
                 "lexicon: no respelling for %r (%s) — the local LLM is "
                 "unavailable or declined; the word will be spoken as written. "
                 "Add a `respelling:` to the lexicon to fix it by hand.",
@@ -460,7 +462,7 @@ class Lexicon:
         entry.respelling = derived
         entry.source = "llm"
         self._save_cache_entry(cache_key, derived)
-        osh.info("lexicon: derived respelling %r -> %r (%s)", entry.word, derived, target)
+        logger.info("lexicon: derived respelling %r -> %r (%s)", entry.word, derived, target)
         return derived
 
     # ----- the Ralph Eardrum Loop's verified sidecar -------------------------
@@ -516,7 +518,7 @@ class Lexicon:
         try:
             records: dict[str, Any] = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
         except Exception as exc:  # noqa: BLE001 - a corrupt sidecar must not break synthesis
-            osh.warning("lexicon: unreadable eardrum sidecar %s (%s) — ignoring it", path, exc)
+            logger.warning("lexicon: unreadable eardrum sidecar %s (%s) — ignoring it", path, exc)
             return
         added = False
         for key, record in records.items():
@@ -550,7 +552,7 @@ class Lexicon:
         try:
             cached: dict[str, str] = yaml.safe_load(cache_file.read_text(encoding="utf-8")) or {}
         except Exception as exc:  # noqa: BLE001 - a corrupt cache must not break synthesis
-            osh.warning("lexicon: unreadable cache %s (%s) — ignoring it", cache_file, exc)
+            logger.warning("lexicon: unreadable cache %s (%s) — ignoring it", cache_file, exc)
             return
         # Apply each cached "lang:word" → respelling to the matching entry,
         # but never over a hand-written respelling: the human wins.
@@ -588,7 +590,7 @@ class Lexicon:
                 encoding="utf-8",
             )
         except Exception as exc:  # noqa: BLE001 - the cache is an optimisation, not a contract
-            osh.warning("lexicon: could not persist cache %s (%s)", cache_file, exc)
+            logger.warning("lexicon: could not persist cache %s (%s)", cache_file, exc)
 
 
 # ---------------------------------------------------------------------------
@@ -631,7 +633,7 @@ def _llm_respelling(word: str, language: str, *, ipa: str = "") -> str:
     try:
         model = be.text_model()
     except Exception as exc:  # noqa: BLE001 - no env file / no detection yet
-        osh.warning("lexicon: best-engine-ai-helper could not resolve a model (%s)", exc)
+        logger.warning("lexicon: best-engine-ai-helper could not resolve a model (%s)", exc)
         return ""
     language_name = _LANGUAGE_NAMES.get(language, language)
     # The hint is phrased as ground truth, not a suggestion: when the lexicon
@@ -682,10 +684,10 @@ def _llm_respelling(word: str, language: str, *, ipa: str = "") -> str:
             )
             answer = str(reply["message"]["content"])
         except Exception as exc:  # noqa: BLE001 - daemon down, model missing, ...
-            osh.warning("lexicon: LLM call failed for %r (%s)", word, exc)
+            logger.warning("lexicon: LLM call failed for %r (%s)", word, exc)
             return ""
     except Exception as exc:  # noqa: BLE001 - daemon down, model missing, ...
-        osh.warning("lexicon: LLM call failed for %r (%s)", word, exc)
+        logger.warning("lexicon: LLM call failed for %r (%s)", word, exc)
         return ""
     return _validate_respelling(answer, word)
 
@@ -937,13 +939,13 @@ def load_lexicon(settings: Settings) -> Lexicon | None:
         # An explicitly configured path that is missing is a loud mistake; the
         # implicit ./lexicon.yaml simply not existing is the normal quiet case.
         if raw_path:
-            osh.warning("lexicon: configured file %s does not exist — no lexicon", path)
+            logger.warning("lexicon: configured file %s does not exist — no lexicon", path)
         sidecar = verified_path_for(settings)
         if not base and not sidecar.exists():
             return None
         lexicon = Lexicon(base, path=None, llm_enabled=bool(cfg.get("llm", True)))
         lexicon.load_verified(sidecar)
-        osh.info("lexicon: %d built-in entries, no user file", len(base))
+        logger.info("lexicon: %d built-in entries, no user file", len(base))
         return lexicon
     lexicon = Lexicon.load(path)
     if base:
@@ -958,7 +960,7 @@ def load_lexicon(settings: Settings) -> Lexicon | None:
     # operator can forbid LLM calls machine-wide without editing lexicons.
     if not bool(cfg.get("llm", True)):
         lexicon.llm_enabled = False
-    osh.info(
+    logger.info(
         "lexicon: %s loaded (%d entr%s, llm %s)",
         path,
         sum(len(bucket) for bucket in lexicon._by_lang.values()),
