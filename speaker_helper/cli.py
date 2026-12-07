@@ -1132,8 +1132,22 @@ def serve(ctx: click.Context, bind_host: str, bind_port: int) -> None:
     _run(ctx, "serve", bind_host=bind_host, bind_port=bind_port)
 
 
+def _console_never_refuses_a_character() -> None:
+    """Print ``?`` for a character the console cannot encode, instead of crashing.
+
+    Redirected on Windows (``--help > help.txt``, a CI log), stdout takes the
+    legacy code page, cp1252, which has neither ⭐️ nor →: the last line of the
+    help killed the command. ``errors="replace"`` leaves every other character
+    as it is.
+    """
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="replace")
+
+
 def main() -> None:
     """Console-script entry point: run the click command group."""
+    _console_never_refuses_a_character()
     cli()
 
 
