@@ -6,6 +6,10 @@ to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- A lexicon entry written in capitals (two letters or more, no lowercase: `AI`, `MIT`, `GPT-3`) now answers only to the acronym as written. Before, the index was casefolded, so the French `ai` (as in « j'ai ») and the English `AI` shared one slot: « Enterprise AI » was read as the French « ai ». Other entries still match whatever their casing.
+
 ## [0.17.0] - 2026-12-07
 
 ### Added

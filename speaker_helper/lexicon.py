@@ -120,6 +120,26 @@ class LexiconEntry:
     source: str = "user"
 
 
+def _is_acronym(word: str) -> bool:
+    """True for a written form in capitals with at least two letters (AI, MIT, GPT-3).
+
+    Such an entry is an acronym: it must not catch the ordinary word of the
+    same letters. The French "ai" (as in "j'ai") and the English "AI" are two
+    words, and a casefolded index could hold only one of them (deraison.ai,
+    9 December 2026: "Enterprise AI" was read as the French "ai").
+
+    >>> _is_acronym("AI"), _is_acronym("GPT-3"), _is_acronym("ai"), _is_acronym("Git"), _is_acronym("A")
+    (True, True, False, False, False)
+    """
+    letters = [c for c in word if c.isalpha()]
+    return len(letters) >= 2 and all(c.isupper() for c in letters)
+
+
+def _index_key(word: str) -> str:
+    """The key an entry is filed under: the exact form for an acronym, the casefolded form otherwise."""
+    return word if _is_acronym(word) else word.casefold()
+
+
 def _language_key(code: str) -> str:
     """Normalise a language code to the lexicon's key space.
 
@@ -178,7 +198,7 @@ class Lexicon:
         self._by_lang: dict[str, dict[str, LexiconEntry]] = {}
         for entry in entries:
             lang = _language_key(entry.language)
-            self._by_lang.setdefault(lang, {})[entry.word.casefold()] = entry
+            self._by_lang.setdefault(lang, {})[_index_key(entry.word)] = entry
         # Compiled word-matching patterns, one per requested language —
         # built lazily because most texts only ever ask for one language.
         self._patterns: dict[str, re.Pattern[str] | None] = {}
@@ -278,14 +298,18 @@ class Lexicon:
             The exact-language entry when one exists, else the ``"*"`` entry,
             else ``None``.
         """
-        key = word.casefold()
         lang = _language_key(language)
-        # Exact language first: a French-specific pronunciation of a word must
-        # beat the catch-all one.
-        entry = self._by_lang.get(lang, {}).get(key)
-        if entry is None and lang != ANY_LANGUAGE:
-            entry = self._by_lang.get(ANY_LANGUAGE, {}).get(key)
-        return entry
+        # An acronym entry (AI, MIT) answers only to the acronym as written,
+        # so it is looked up under its exact form first; every other entry
+        # under its casefolded form. Exact language first in both cases: a
+        # French-specific pronunciation of a word must beat the catch-all one.
+        for key in ([word] if _is_acronym(word) else []) + [word.casefold()]:
+            entry = self._by_lang.get(lang, {}).get(key)
+            if entry is None and lang != ANY_LANGUAGE:
+                entry = self._by_lang.get(ANY_LANGUAGE, {}).get(key)
+            if entry is not None:
+                return entry
+        return None
 
     def _pattern_for(self, language: str) -> re.Pattern[str] | None:
         """The compiled word-boundary pattern for ``language`` (cached).
@@ -558,9 +582,10 @@ class Lexicon:
         # but never over a hand-written respelling: the human wins.
         for key, respelling in cached.items():
             lang, _, word = key.partition(":")
-            entry = self._by_lang.get(lang, {}).get(word) or self._by_lang.get(
-                ANY_LANGUAGE, {}
-            ).get(word)
+            # The cache keys words casefolded; an acronym entry is filed under
+            # its exact form (see _index_key), so match on the casefold.
+            entry = next((e for bucket in (self._by_lang.get(lang, {}), self._by_lang.get(ANY_LANGUAGE, {}))
+                          for e in bucket.values() if e.word.casefold() == word), None)
             if entry is not None and not entry.respelling:
                 entry.respelling = str(respelling)
                 entry.source = "llm"
