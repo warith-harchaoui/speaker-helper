@@ -128,15 +128,15 @@ def _is_acronym(word: str) -> bool:
     words, and a casefolded index could hold only one of them (deraison.ai,
     9 December 2026: "Enterprise AI" was read as the French "ai").
 
-    >>> _is_acronym("AI"), _is_acronym("GPT-3"), _is_acronym("ai"), _is_acronym("Git"), _is_acronym("A")
-    (True, True, False, False, False)
+    >>> [_is_acronym(w) for w in ("AI", "GPT-3", "ai", "Git", "A")]
+    [True, True, False, False, False]
     """
     letters = [c for c in word if c.isalpha()]
     return len(letters) >= 2 and all(c.isupper() for c in letters)
 
 
 def _index_key(word: str) -> str:
-    """The key an entry is filed under: the exact form for an acronym, the casefolded form otherwise."""
+    """The key an entry is filed under: exact for an acronym, casefolded otherwise."""
     return word if _is_acronym(word) else word.casefold()
 
 
@@ -584,8 +584,11 @@ class Lexicon:
             lang, _, word = key.partition(":")
             # The cache keys words casefolded; an acronym entry is filed under
             # its exact form (see _index_key), so match on the casefold.
-            entry = next((e for bucket in (self._by_lang.get(lang, {}), self._by_lang.get(ANY_LANGUAGE, {}))
-                          for e in bucket.values() if e.word.casefold() == word), None)
+            buckets = (self._by_lang.get(lang, {}), self._by_lang.get(ANY_LANGUAGE, {}))
+            entry = next(
+                (e for bucket in buckets for e in bucket.values() if e.word.casefold() == word),
+                None,
+            )
             if entry is not None and not entry.respelling:
                 entry.respelling = str(respelling)
                 entry.source = "llm"

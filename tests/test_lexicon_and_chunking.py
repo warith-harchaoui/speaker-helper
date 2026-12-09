@@ -542,11 +542,15 @@ def test_builtin_optout(tmp_path: Path) -> None:
 
 def test_an_acronym_entry_does_not_catch_the_ordinary_word() -> None:
     """French "ai" (j'ai) and English "AI" are two words: neither entry answers for the other."""
-    lex = Lexicon.from_mapping({"entries": [
-        {"word": "ai", "language": "fr", "respelling": "ai"},
-        {"word": "AI", "language": "fr", "respelling": "eille aïe"},
-        {"word": "MIT", "language": "fr", "respelling": "èm i té"},
-    ]})
+    lex = Lexicon.from_mapping(
+        {
+            "entries": [
+                {"word": "ai", "language": "fr", "respelling": "ai"},
+                {"word": "AI", "language": "fr", "respelling": "eille aïe"},
+                {"word": "MIT", "language": "fr", "respelling": "èm i té"},
+            ]
+        }
+    )
     assert lex.respell("Enterprise AI", "fr") == "Enterprise eille aïe"
     assert lex.respell("j'ai vu", "fr") == "j'ai vu"
     assert lex.respell("Il mit le MIT", "fr") == "Il mit le èm i té"
