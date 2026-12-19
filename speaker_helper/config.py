@@ -162,6 +162,10 @@ class Settings:
     audio8: dict[str, Any] = field(default_factory=dict)
     # Same knobs for the ``qwen3tts`` engine (Qwen3-TTS through mlx-audio).
     qwen3tts: dict[str, Any] = field(default_factory=dict)
+    # Knobs for the ``voxcpm2`` engine (repo, instruct, cfg_value,
+    # inference_timesteps, max_tokens, seed). See
+    # :class:`speaker_helper.backends.audio8.VoxCPM2Engine`.
+    voxcpm2: dict[str, Any] = field(default_factory=dict)
     # Backend-specific knobs for the ``elevenlabs`` cloud engine (model,
     # voice_by_lang, stability, similarity_boost, style, seed, base_url,
     # timeout_s; api_key only as a fallback to ELEVENLABS_API_KEY). See

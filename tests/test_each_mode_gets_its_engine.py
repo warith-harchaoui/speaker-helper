@@ -58,12 +58,13 @@ def test_a_named_local_backend_is_not_rebuilt_for_streaming() -> None:
 
 
 def test_the_new_candidates_never_take_a_default_route() -> None:
-    """audio8 and qwen3tts are for the owner's ear, not for `auto`."""
+    """audio8, qwen3tts and voxcpm2 are for the owner's ear, not for `auto`."""
     for mode in ("offline", "streaming"):
         for language in ("fr", "en", "es"):
             assert _resolved(backend="auto", mode=mode, language=language) not in {
                 "audio8",
                 "qwen3tts",
+                "voxcpm2",
                 "elevenlabs",
             }
 
@@ -101,7 +102,7 @@ def test_every_kokoro_default_voice_is_female() -> None:
         assert voice[1] == "f", (language, voice)
 
 
-@pytest.mark.parametrize("backend", ["chatterbox", "audio8", "qwen3tts", "elevenlabs"])
+@pytest.mark.parametrize("backend", ["chatterbox", "audio8", "qwen3tts", "voxcpm2", "elevenlabs"])
 def test_every_cloning_or_cloud_default_is_a_female_voice(
     backend: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:

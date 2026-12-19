@@ -593,7 +593,7 @@ prise par variante (donc des RTF à ±10 % près) :
 
 Écartés sans banc : Voxtral 4B (poids CC BY-NC, non commerciaux), Breeze TTS 2
 (non commercial, anglais/chinois), Fish Drama 3 (35 B), VoxCPM2 (le français
-n'est pas déclaré).
+n'était pas déclaré ; rouvert le 2026-12-15, voir plus bas).
 
 Lecture : **Qwen3-TTS donne le clone le plus fidèle mesuré ici**, toutes cases
 confondues (0,82, contre 0,72 pour Audio8 et 0,66 pour chatterbox), et il
@@ -611,6 +611,40 @@ macOS crée des fichiers AppleDouble `._model.safetensors` que le chargeur de
 mlx-audio ramasse (« Invalid json header length ») ; `dot_clean` sur le cache
 règle le problème.
 
+### VoxCPM2 rouvert (2026-12-15)
+
+L'écart du 4 novembre ne tient plus. VoxCPM2 (OpenBMB, 2 milliards de
+paramètres, Apache-2.0) déclare désormais 30 langues, français compris, et
+mlx-audio 0.6.5 l'embarque. Même banc que plus haut (M2 Max, poids
+`mlx-community/VoxCPM2-8bit`, référence féminine fournie, phrase en chiffres
+du 4 novembre, une prise par mode) :
+
+| mode, fr | RTF bloc | F0 | sim. réf. |
+|---|---:|---:|---:|
+| **clone de la référence** | 0,87 | 232 Hz (réf. 238) | **0,80** |
+| voix décrite en mots | 0,95 | 198 Hz | — |
+| sans référence | 0,76 | 221 Hz | — |
+
+Whisper retranscrit les trois prises françaises mot pour mot ; le taux
+d'erreur de 0,25 vient seulement des chiffres qu'il écrit (« 9h30 »,
+« 3200 »). Sur un passage de 552 caractères (30 s, lexique appliqué), la
+similarité reste stable d'un tiers à l'autre (0,79, 0,75, 0,81), sans la
+répétition qu'Audio8 laissait sur un texte long. Les trois noms propres du
+passage (Goodhart, Feynman, Drucker) partent en respelling, Whisper les
+entend tels qu'ils s'écrivent. Le RTF de 1,52 mesuré sur ce passage ne
+compte pas, la charge de la machine montait alors à 27.
+
+Lecture : VoxCPM2 clone presque aussi fidèlement que Qwen3-TTS (0,80 contre
+0,82) sans réclamer la transcription de la référence, que mlx-audio ignore
+dans ce mode. Il apporte aussi une voix féminine décrite en mots
+(`voxcpm2: {instruct: "Une jeune femme, voix chaleureuse et vivante"}`),
+sans enregistrement de référence. Il entre comme backend `voxcpm2`, hors
+routage par défaut comme `qwen3tts`. Kokoro garde la case streaming, puisque
+VoxCPM2 ne passe pas nettement sous 0,8. Le temps qu'il met à émettre un
+premier son n'a pas encore été chronométré. Les prises `fr-voxcpm2-ref.wav`,
+`fr-voxcpm2-design.wav` puis `fr-offline-voxcpm2-long.wav` attendent
+l'oreille du propriétaire dans `samples/`.
+
 ## 9. Sources principales
 
 - TTS Arena V2 (API live) — <https://huggingface.co/spaces/TTS-AGI/TTS-Arena-V2>
@@ -623,6 +657,7 @@ règle le problème.
 - Kokoro / misaki — <https://huggingface.co/hexgrad/Kokoro-82M> · <https://github.com/hexgrad/misaki>
 - CosyVoice 3 — <https://huggingface.co/FunAudioLLM/Fun-CosyVoice3-0.5B-2512>
 - Qwen3-TTS — <https://github.com/QwenLM/Qwen3-TTS>
+- VoxCPM2 (OpenBMB) — <https://github.com/OpenBMB/VoxCPM>
 - mlx-audio — <https://github.com/Blaizzy/mlx-audio>
 - Audio8-TTS-Realistic (Edge0) — <https://arxiv.org/abs/2610.14776> · <https://huggingface.co/Edge0>
 - TTS Arena V2, données brutes — <https://tts-agi-tts-arena-v2.hf.space/api/leaderboard>

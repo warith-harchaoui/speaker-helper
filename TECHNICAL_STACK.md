@@ -22,7 +22,7 @@ flowchart TB
 
     subgraph engines["TTSEngine protocol — backends, all in this process"]
         kokoro["KokoroEngine (streaming default)<br/>ONNX Runtime · 54 voices"]:::engine
-        cloning["ChatterboxEngine (offline default) · OpenVoiceEngine<br/>Audio8Engine · Qwen3TTSEngine<br/>cloning"]:::engine
+        cloning["ChatterboxEngine (offline default) · OpenVoiceEngine<br/>Audio8Engine · Qwen3TTSEngine · VoxCPM2Engine<br/>cloning"]:::engine
         kyutai["KyutaiEngine<br/>native FR+EN · voice bank"]:::engine
         cloud["ElevenLabsEngine<br/>cloud · paid · only when named"]:::engine
         mock["MockEngine<br/>deterministic · no model"]:::engine
@@ -80,7 +80,7 @@ flowchart TB
 | Types | `types.py` | `Voice`, `AudioResult` (+`rtf`), `StreamChunk`, `VoiceList`, `VoiceSample` |
 | Config | `config.py` | YAML + `${VAR}` + `SPEAKER_HELPER_*` overrides; `backend`, `clone`, `mock` |
 | Engine | `engine.py` | `TTSEngine` protocol, backend registry, `MockEngine` |
-| Backends | `backends/` | `kokoro.py` (streaming default, ONNX in-process), `chatterbox.py` (offline default), `openvoice.py`, `kyutai.py`, `audio8.py` (`audio8` and `qwen3tts`, MLX), `elevenlabs.py` (cloud, paid) |
+| Backends | `backends/` | `kokoro.py` (streaming default, ONNX in-process), `chatterbox.py` (offline default), `openvoice.py`, `kyutai.py`, `audio8.py` (`audio8`, `qwen3tts` and `voxcpm2`, MLX), `elevenlabs.py` (cloud, paid) |
 | Install | `install.py` | fetches Kokoro's ~340 MB from a pinned release, size-checked |
 | Façade | `speaker.py` | `Speaker` — `say` / `stream` / `clone_voice` / `warmup` / `from_profile` / `from_route` |
 | Router | `router.py` | condition (`online_realtime` / `offline`) → engine + mode from measured quality↔speed evidence, minus the languages the owner has arbitrated himself (`OFFLINE_RATIFIED_ENGINE`, flagged `owner_ratified`) |
@@ -107,9 +107,9 @@ flowchart TB
 
 - **Backend-agnostic core, and no second process.** Everything talks to the
   `TTSEngine` protocol, never to a concrete engine: `create_engine(settings)`
-  looks `settings.backend` up in a module-level registry. Eight backends are
+  looks `settings.backend` up in a module-level registry. Nine backends are
   registered — `kokoro` (the streaming default), `chatterbox` (the offline
-  default), `openvoice`, `kyutai`, `audio8`, `qwen3tts`, `elevenlabs` and
+  default), `openvoice`, `kyutai`, `audio8`, `qwen3tts`, `voxcpm2`, `elevenlabs` and
   `mock` — and every local one synthesises in the calling process;
   `elevenlabs`, the paid cloud, runs only when named. The package shipped
   another once, a REST client for a desktop application on a fixed port; it was

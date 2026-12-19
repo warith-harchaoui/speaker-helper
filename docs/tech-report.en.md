@@ -74,10 +74,10 @@ your text ──▶ Speaker (offline · streaming · clone) ──TTSEngine─�
   `VoiceList`, `VoiceSample`.
 - **Engine boundary** (`engine.py`): the `TTSEngine` protocol —
   `synthesize`, `list_voices`, `health`, `clone_voice`, `aclose` — plus a
-  backend registry. Eight backends ship: `KokoroEngine`
+  backend registry. Nine backends ship: `KokoroEngine`
   (`backends/kokoro.py`, the streaming default), `ChatterboxEngine` (the
   offline default, cloning), `OpenVoiceEngine` (cloning), `KyutaiEngine`
-  (native French and English), `Audio8Engine` and `Qwen3TTSEngine` (MLX
+  (native French and English), `Audio8Engine`, `Qwen3TTSEngine` and `VoxCPM2Engine` (MLX
   cloning on Apple Silicon), `ElevenLabsEngine` (the paid cloud, only when
   named) and `MockEngine` (deterministic, no model). Every local one runs
   in-process.

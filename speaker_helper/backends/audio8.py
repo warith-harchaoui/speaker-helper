@@ -105,8 +105,15 @@ def _version_tuple(raw: str) -> tuple[int, ...]:
     return tuple(parts)
 
 
-def install_problem() -> str:
+def install_problem(minimum: tuple[int, int, int] = MIN_MLX_AUDIO, model: str = "Audio8") -> str:
     """Why this engine cannot run here, or ``""`` when it can.
+
+    Parameters
+    ----------
+    minimum : tuple of int
+        The oldest ``mlx-audio`` that runs the model.
+    model : str
+        The model's name, for the message.
 
     Returns
     -------
@@ -122,9 +129,9 @@ def install_problem() -> str:
         found = importlib.metadata.version("mlx-audio")
     except importlib.metadata.PackageNotFoundError:
         return "mlx-audio is not installed"
-    if _version_tuple(found) < MIN_MLX_AUDIO:
-        wanted = ".".join(str(n) for n in MIN_MLX_AUDIO)
-        return f"mlx-audio {found} is too old to load Audio8 (needs >= {wanted})"
+    if _version_tuple(found) < minimum:
+        wanted = ".".join(str(n) for n in minimum)
+        return f"mlx-audio {found} is too old to load {model} (needs >= {wanted})"
     return ""
 
 
@@ -292,6 +299,15 @@ class Audio8Engine:
     #: Default model repository and its rough download size (for the log line).
     DEFAULT_REPO_ID: str = DEFAULT_REPO
     DOWNLOAD_SIZE: str = "~1.7 GB"
+    #: Whether the model reads the reference's transcript. Audio8 and Qwen3
+    #: align the recording to its text; a model that does not need it is
+    #: spared the ASR fallback.
+    NEEDS_TRANSCRIPT: bool = True
+    #: The oldest ``mlx-audio`` that runs this model.
+    MIN_MLX_AUDIO_VERSION: tuple[int, int, int] = MIN_MLX_AUDIO
+    #: Whether ``token_count`` on a result counts generated codec frames, so
+    #: that reaching ``max_tokens`` means a truncated take.
+    COUNTS_FRAMES: bool = True
 
     def __init__(self, settings: Settings) -> None:
         self._settings = settings
@@ -337,7 +353,7 @@ class Audio8Engine:
 
     def _load(self) -> Any:
         """Build the MLX implementation. Blocking; called in a thread."""
-        problem = install_problem()
+        problem = install_problem(self.MIN_MLX_AUDIO_VERSION, self.ENGINE)
         if problem:
             raise RuntimeError(
                 f"{self.ENGINE} cannot run here: {problem}. On a Mac, install with:\n"
@@ -398,7 +414,11 @@ class Audio8Engine:
         reference = Path(voice) if voice else self._reference
         if not reference.is_file():
             raise FileNotFoundError(f"{self.ENGINE}: reference recording not found: {reference}")
-        ref_text = await asyncio.to_thread(self._transcript_for, reference, lang)
+        ref_text = (
+            await asyncio.to_thread(self._transcript_for, reference, lang)
+            if self.NEEDS_TRANSCRIPT
+            else ""
+        )
         impl = await self._loaded()
 
         started = time.perf_counter()
@@ -412,7 +432,7 @@ class Audio8Engine:
         )
         compute_s = time.perf_counter() - started
         budget = self._sampling.get("max_tokens")
-        if budget and frames >= budget:
+        if self.COUNTS_FRAMES and budget and frames >= budget:
             # The take ran into its budget instead of ending on the model's own
             # stop token: the tail of the text is missing. Said, not hidden.
             logger.warning(
@@ -467,7 +487,7 @@ class Audio8Engine:
 
     async def health(self) -> dict:
         """Whether this engine could synthesise, without loading the model."""
-        problem = install_problem()
+        problem = install_problem(self.MIN_MLX_AUDIO_VERSION, self.ENGINE)
         if problem:
             return {
                 "status": "unavailable",
@@ -515,7 +535,7 @@ class Audio8Engine:
             reference = Path(handle.name)
         if first.reference_text.strip():
             self._transcripts[reference] = first.reference_text.strip()
-        else:
+        elif self.NEEDS_TRANSCRIPT:
             lang = (language or self._settings.language or "fr").split("-")[0]
             self._transcripts[reference] = await asyncio.to_thread(
                 reference_transcript, reference, language=lang
@@ -577,3 +597,52 @@ class Qwen3TTSEngine(Audio8Engine):
     def _language_kwargs(self, language: str) -> dict[str, Any]:
         """Qwen3-TTS wants the language by name (``"french"``)."""
         return {"lang_code": QWEN3_LANGUAGE_NAMES.get(language, "auto")}
+
+
+class VoxCPM2Engine(Audio8Engine):
+    """VoxCPM2 2B (OpenBMB, Apache-2.0, 30 languages) through the MLX contract.
+
+    Measured on 2026-12-15 (M2 Max, ``mlx-community/VoxCPM2-8bit``, the
+    bundled female reference, the two-sentence French bench of 2026-11-04):
+    TitaNet similarity 0.80 to the reference (Qwen3-TTS 0.82, Audio8 0.72,
+    chatterbox 0.66), F0 232 Hz against the reference's 238 Hz, transcript
+    exact, RTF 0.87. Like Qwen3-TTS it is a candidate for the owner's ear, not
+    a route.
+
+    Differences from :class:`Audio8Engine`:
+
+    * the clone conditions on the recording alone, so no transcript is looked
+      up (mlx-audio drops ``ref_text`` in this mode);
+    * ``instruct`` (in ``settings.voxcpm2``) describes a voice or a style in
+      words, e.g. ``"Une jeune femme, voix chaleureuse et vivante"``; the model
+      reads it as a parenthesised prefix of every text;
+    * the knobs are ``cfg_value`` (≥ 2.0), ``inference_timesteps``,
+      ``max_tokens`` and ``seed``, and only those set are sent;
+    * the decoder runs at 48 kHz, resampled to the shared 24 kHz.
+    """
+
+    ENGINE = "voxcpm2"
+    DEFAULT_REPO_ID = "mlx-community/VoxCPM2-8bit"
+    DOWNLOAD_SIZE = "~3 GB"
+    NEEDS_TRANSCRIPT = False
+    # mlx-audio ships the voxcpm2 model from 0.6.5.
+    MIN_MLX_AUDIO_VERSION = (0, 6, 5)
+    # mlx-audio reports the text's token count there, not the generated steps.
+    COUNTS_FRAMES = False
+
+    def _sampling_from(self, knobs: dict[str, Any]) -> dict[str, Any]:
+        """Only the knobs the caller set; the model's defaults hold otherwise."""
+        sampling: dict[str, Any] = {}
+        for key, cast in (
+            ("cfg_value", float),
+            ("inference_timesteps", int),
+            ("max_tokens", int),
+        ):
+            if knobs.get(key) is not None:
+                sampling[key] = cast(knobs[key])
+        instruct = str(knobs.get("instruct") or "").strip()
+        if instruct:
+            sampling["instruct"] = instruct
+        raw_seed = knobs.get("seed", DEFAULT_SEED)
+        sampling["seed"] = None if raw_seed in (None, "", "none") else int(raw_seed)
+        return sampling

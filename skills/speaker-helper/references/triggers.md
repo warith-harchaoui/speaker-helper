@@ -130,7 +130,8 @@ before the sub-command.
 - `speaker-helper`, `speaker-helper-mcp`, `import speaker_helper`,
   `Speaker(...)`
 - the engines: `chatterbox`, `kokoro`, `kyutai`, `audio8` /
-  `Audio8-TTS-Realistic`, `qwen3tts` / `Qwen3-TTS`, `openvoice`,
+  `Audio8-TTS-Realistic`, `qwen3tts` / `Qwen3-TTS`, `voxcpm2` / `VoxCPM2`,
+  `openvoice`,
   `elevenlabs` / `ElevenLabs`
 
 ## File types and artifacts

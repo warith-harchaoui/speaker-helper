@@ -106,7 +106,8 @@ Multilingual for everything else; streaming (real time) → Kokoro.
 `speaker-helper route` prints that decision with its evidence. Name a backend
 to override it — `kyutai` (native French), `audio8` (Apple Silicon,
 `pip install 'speaker-helper[audio8]'`), `qwen3tts` (Apple Silicon, the
-closest clone, near real time), `openvoice`, `kokoro`, `chatterbox`,
+closest clone, near real time), `voxcpm2` (Apple Silicon, a clone without
+transcript, a voice described in words), `openvoice`, `kokoro`, `chatterbox`,
 or `elevenlabs` for the paid cloud (`ELEVENLABS_API_KEY`; `eleven_v4` offline,
 `eleven_v4_turbo` streaming). `auto` never picks the paid one.
 

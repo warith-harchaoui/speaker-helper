@@ -6,6 +6,10 @@ to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **A `voxcpm2` backend: VoxCPM2 2B (OpenBMB, Apache-2.0, 30 languages including French) through the MLX cloning contract of `audio8`.** Measured on 2026-12-15 against the bundled female reference: TitaNet similarity 0.80 (Qwen3-TTS 0.82, Audio8 0.72, chatterbox 0.66), F0 232 Hz for a reference at 238 Hz, transcript exact, RTF 0.87 on M2 Max. The clone reads the recording alone, so no transcript is looked up. `voxcpm2: {instruct: "Une jeune femme, voix chaleureuse"}` describes a voice or a style in words. The decoder runs at 48 kHz, resampled to the shared 24 kHz. Like `qwen3tts`, it takes no default route. `pip install 'speaker-helper[voxcpm2]'` (mlx-audio ≥ 0.6.5).
+
 ### Fixed
 
 - A lexicon entry written in capitals (two letters or more, no lowercase: `AI`, `MIT`, `GPT-3`) now answers only to the acronym as written. Before, the index was casefolded, so the French `ai` (as in « j'ai ») and the English `AI` shared one slot: « Enterprise AI » was read as the French « ai ». Other entries still match whatever their casing.

@@ -20,7 +20,7 @@ import asyncio
 
 import pytest
 
-from speaker_helper.backends.audio8 import Audio8Engine, Qwen3TTSEngine, resample
+from speaker_helper.backends.audio8 import Audio8Engine, Qwen3TTSEngine, VoxCPM2Engine, resample
 from speaker_helper.backends.chatterbox import (
     EMOTION_EXAGGERATION_BASE,
     PACE_CFG_WEIGHT,
@@ -87,7 +87,7 @@ def test_the_neutral_emotion_maps_to_the_default_style() -> None:
 
 
 @pytest.mark.parametrize(
-    "engine_class", [ChatterboxEngine, OpenVoiceEngine, Audio8Engine, Qwen3TTSEngine]
+    "engine_class", [ChatterboxEngine, OpenVoiceEngine, Audio8Engine, Qwen3TTSEngine, VoxCPM2Engine]
 )
 def test_cloning_with_no_sample_is_refused(engine_class: type) -> None:
     """An empty clone would silently fall back to the default speaker.
@@ -101,7 +101,7 @@ def test_cloning_with_no_sample_is_refused(engine_class: type) -> None:
 
 
 @pytest.mark.parametrize(
-    "engine_class", [ChatterboxEngine, OpenVoiceEngine, Audio8Engine, Qwen3TTSEngine]
+    "engine_class", [ChatterboxEngine, OpenVoiceEngine, Audio8Engine, Qwen3TTSEngine, VoxCPM2Engine]
 )
 def test_health_names_what_is_missing_without_loading_a_model(engine_class: type) -> None:
     """A probe that pays for torch is not a probe."""
@@ -244,3 +244,56 @@ def test_qwen3tts_names_the_language_and_sends_only_the_knobs_set() -> None:
     assert engine._language_kwargs("fr") == {"lang_code": "french"}
     assert engine._language_kwargs("xx") == {"lang_code": "auto"}
     assert engine._sampling == {"temperature": 0.5, "seed": 0}
+
+
+def test_voxcpm2_shares_the_contract_under_its_own_name() -> None:
+    """Same female default, its own name, health without loading the model."""
+    engine = VoxCPM2Engine(Settings.from_mapping({"backend": "voxcpm2", "language": "fr"}))
+    listing = asyncio.run(engine.list_voices())
+    assert listing.engine == "voxcpm2"
+    assert [(v.voice_id, v.gender) for v in listing.voices] == [(DEFAULT_CLONE_NAME, "female")]
+    assert asyncio.run(engine.health())["engine"] == "voxcpm2"
+
+
+def test_voxcpm2_sends_only_its_own_knobs_and_the_described_voice() -> None:
+    """No temperature/top_p (the model has none); instruct travels as is."""
+    engine = VoxCPM2Engine(
+        Settings.from_mapping(
+            {
+                "backend": "voxcpm2",
+                "voxcpm2": {"instruct": " Une voix chaleureuse ", "cfg_value": 2.5},
+            }
+        )
+    )
+    assert engine._sampling == {"cfg_value": 2.5, "instruct": "Une voix chaleureuse", "seed": 0}
+    assert engine._language_kwargs("fr") == {}
+
+
+def test_voxcpm2_clones_without_looking_up_a_transcript(tmp_path, monkeypatch) -> None:
+    """The model ignores ref_text, so no ASR runs and an empty one is sent."""
+    import numpy as np
+
+    import speaker_helper.backends.audio8 as audio8
+
+    reference = tmp_path / "someone.wav"
+    reference.write_bytes(b"RIFF")
+    sent: dict = {}
+
+    class FakeImpl:
+        sample_rate = 48_000
+
+        def generate(self, text, ref_audio, ref_text, **kw):
+            sent.update(text=text, ref_audio=ref_audio, ref_text=ref_text, **kw)
+            return np.zeros(4_800, dtype=np.float32), 7
+
+    def no_asr(*args, **kwargs):
+        raise AssertionError("voxcpm2 must not fetch a transcript")
+
+    monkeypatch.setattr(audio8, "reference_transcript", no_asr)
+    engine = VoxCPM2Engine(Settings.from_mapping({"backend": "voxcpm2", "language": "fr"}))
+    engine._impl = FakeImpl()
+    result = asyncio.run(engine.synthesize("Bonjour.", voice=str(reference)))
+    assert sent["ref_text"] == ""
+    assert sent["ref_audio"] == str(reference)
+    assert result.sample_rate == 24_000
+    assert result.duration_s == pytest.approx(0.1)

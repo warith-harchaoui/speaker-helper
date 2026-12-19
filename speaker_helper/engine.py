@@ -22,6 +22,8 @@ streaming → kokoro — see :func:`resolve_auto`).
   always conditioned on a reference — the bundled female one by default.
 * ``qwen3tts`` — Qwen3-TTS 0.6B through the same MLX cloning contract; the
   closest clone measured here, at the edge of real time.
+* ``voxcpm2`` — VoxCPM2 2B through the same MLX contract; a clone nearly as
+  close, needs no transcript of the reference, takes a voice described in words.
 * ``elevenlabs`` — the paid cloud cells (``eleven_v4`` offline,
   ``eleven_v4_turbo`` streaming). The only backend that sends text off the
   machine, so ``auto`` never picks it.
@@ -344,6 +346,16 @@ def _qwen3tts_factory(settings: Settings) -> TTSEngine:
 
 
 register_backend("qwen3tts", _qwen3tts_factory)
+
+
+def _voxcpm2_factory(settings: Settings) -> TTSEngine:
+    """Lazily build the VoxCPM2 cloning backend (MLX)."""
+    from speaker_helper.backends.audio8 import VoxCPM2Engine
+
+    return VoxCPM2Engine(settings)
+
+
+register_backend("voxcpm2", _voxcpm2_factory)
 
 
 def _elevenlabs_factory(settings: Settings) -> TTSEngine:
