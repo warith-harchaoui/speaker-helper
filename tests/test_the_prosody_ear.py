@@ -526,6 +526,39 @@ def test_when_no_draw_agrees_the_closest_is_kept_and_said() -> None:
     assert len(engine.calls) == 2 and selector.records[0]["agrees"] is False
 
 
+def test_a_seeded_engine_stops_the_selector_at_the_first_repeated_take() -> None:
+    """Two identical takes mean a fixed seed: a third draw would be the same."""
+    import asyncio
+    from types import SimpleNamespace
+
+    from speaker_helper.eardrum.expressive import TakeSelector
+    from speaker_helper.narration import Segment
+
+    calls: list[int] = []
+
+    async def draw(segment):  # type: ignore[no-untyped-def]
+        """Always the same bytes, as audio8, qwen3tts or voxcpm2 with a seed."""
+        calls.append(1)
+        return SimpleNamespace(wav_bytes=b"same")
+
+    selector = TakeSelector(4, measure=lambda wav: _features(280, "fall"))
+    asyncio.run(selector(Segment(text="Tu viens ce soir ?"), draw, language="fr"))
+    assert len(calls) == 2
+    assert selector.records[0]["draws"] == 2 and selector.records[0]["agrees"] is False
+
+
+def test_the_loops_lift_the_seed_of_a_seeded_backend_only() -> None:
+    """A retake on voxcpm2 must be a new draw; chatterbox already samples afresh."""
+    from speaker_helper.config import Settings
+    from speaker_helper.engine import fresh_draws
+
+    seeded = Settings.from_mapping({"backend": "voxcpm2", "voxcpm2": {"seed": 7, "cfg_value": 2.5}})
+    assert fresh_draws(seeded).voxcpm2 == {"seed": None, "cfg_value": 2.5}
+    assert seeded.voxcpm2["seed"] == 7  # the caller's settings are left alone
+    sampling = Settings.from_mapping({"backend": "chatterbox"})
+    assert fresh_draws(sampling) is sampling
+
+
 def test_narrate_hands_each_block_to_the_chooser_and_reports_its_records() -> None:
     """The hook in Speaker.narrate: the chooser draws, its records reach the result."""
     import asyncio

@@ -208,8 +208,11 @@ def _cmd_narrate(args: SimpleNamespace, settings: Settings) -> int:
         # Draw each block up to N times and keep the take whose melody and
         # energy agree with the text (see eardrum.expressive.TakeSelector).
         from speaker_helper.eardrum.expressive import TakeSelector
+        from speaker_helper.engine import fresh_draws, resolve_auto
 
         chooser = TakeSelector(args.select)
+        # Each draw must be a new one, which a seeded backend never gives.
+        settings = fresh_draws(resolve_auto(settings))
 
     async def run() -> int:
         async with Speaker(settings) as spk:

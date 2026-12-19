@@ -218,6 +218,44 @@ def resolve_auto(settings: Settings) -> Settings:
 MODE_DEPENDENT_BACKENDS: frozenset[str] = frozenset({AUTO, "elevenlabs"})
 
 
+#: Backends that sample with a fixed seed unless told otherwise, so that one
+#: text always gives one take (the evaluation layer compares takes).
+SEEDED_BACKENDS: frozenset[str] = frozenset({"audio8", "qwen3tts", "voxcpm2"})
+
+
+def fresh_draws(settings: Settings) -> Settings:
+    """The settings for a caller that wants each synthesis to be a new draw.
+
+    The prosody loop and ``narrate --select`` ask for the same sentence
+    several times and keep the take that agrees with the text. On a seeded
+    backend every one of those takes is the same take, so the seed is lifted.
+
+    Parameters
+    ----------
+    settings : Settings
+        The configured settings (``backend`` already resolved).
+
+    Returns
+    -------
+    Settings
+        ``settings`` itself for an unseeded backend; otherwise a copy whose
+        backend knobs carry ``seed: None``.
+
+    Examples
+    --------
+    >>> fresh_draws(Settings.from_mapping({"backend": "voxcpm2"})).voxcpm2
+    {'seed': None}
+    >>> s = Settings.from_mapping({"backend": "chatterbox"})
+    >>> fresh_draws(s) is s
+    True
+    """
+    if settings.backend not in SEEDED_BACKENDS:
+        return settings
+    knobs = dict(getattr(settings, settings.backend, None) or {})
+    knobs["seed"] = None
+    return dataclasses.replace(settings, **{settings.backend: knobs})
+
+
 def for_streaming(settings: Settings) -> Settings:
     """The settings a streaming call should run with.
 

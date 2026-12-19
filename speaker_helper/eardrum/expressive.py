@@ -746,11 +746,12 @@ async def run_prosody_async(
     import datetime as _dt
     from pathlib import Path
 
-    from speaker_helper.engine import resolve_auto
+    from speaker_helper.engine import fresh_draws, resolve_auto
     from speaker_helper.narration import Segment
     from speaker_helper.speaker import Speaker
 
-    settings = resolve_auto(settings)
+    # A retake must be a new draw, and the neutral reference several of them.
+    settings = fresh_draws(resolve_auto(settings))
     language = (settings.language or "fr").split("-")[0].lower()
     stamp = _dt.datetime.now().strftime("%Y%m%d-%H%M%S")
     out = Path(out_dir) if out_dir else Path(".private") / "eardrum-loop" / f"prosody-{stamp}"
@@ -951,9 +952,15 @@ class TakeSelector:
             )
         best, best_miss, best_info = None, float("inf"), {}
         draws = 0
+        seen: set[bytes] = set()
         while draws < self.max_draws:
             draws += 1
             take = await draw(segment)
+            if take.wav_bytes in seen:
+                # A seeded engine gives the same take every time: drawing
+                # again would only cost time.
+                break
+            seen.add(take.wav_bytes)
             features = self.measure(take.wav_bytes)
             heard = features.final.shape if features.final else None
             contour_ok = contour_agrees(expected, heard)

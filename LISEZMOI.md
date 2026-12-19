@@ -590,6 +590,12 @@ prise :
    le bruit d'une prise à l'autre, comme le signale l'issue #355 de
    resemble-ai/chatterbox), donc gardé en dernier, pour les moteurs où il
    agit.
+   Sur `voxcpm2`, il agit vers le haut. Le cadran y devient des mots de
+   style (`very enthusiastic, energetic tone`), puis deux prises de « On a
+   gagné la finale, je n'en reviens pas ! » ont mesuré +3,0 face à des prises
+   neutres qui s'écartent de ±2,4 entre elles (2026-12-19). Vers le bas, rien
+   de fiable : `sad`, `calm` puis `angry` ont déplacé l'activation de −2,0 à
+   +0,3, dans cet écart.
 
 La référence neutre est la moyenne de deux prises neutres ; une prise doit
 déplacer l'activation de 1,0 pour compter comme activée ou calmée : des

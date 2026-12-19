@@ -297,3 +297,33 @@ def test_voxcpm2_clones_without_looking_up_a_transcript(tmp_path, monkeypatch) -
     assert sent["ref_audio"] == str(reference)
     assert result.sample_rate == 24_000
     assert result.duration_s == pytest.approx(0.1)
+
+
+def test_voxcpm2_says_the_segment_dials_in_words() -> None:
+    """Emotion, intensity and pace become style words; neutral adds nothing."""
+    from speaker_helper.backends.audio8 import voxcpm2_style
+
+    assert voxcpm2_style() == ""
+    assert voxcpm2_style("neutral", "high", 1.0) == ""
+    assert voxcpm2_style("sad", "low", 0.85) == "slower pace, slightly sad, subdued tone"
+    assert voxcpm2_style("angry", "0.9") == "very angry tone"
+    assert voxcpm2_style("unknown-tag", "high", 1.15) == "faster pace"
+
+
+def test_voxcpm2_appends_the_style_to_the_described_voice(monkeypatch) -> None:
+    """The configured instruct comes first; a neutral segment sends it alone."""
+    import speaker_helper.backends.audio8 as audio8
+
+    engine = VoxCPM2Engine(
+        Settings.from_mapping({"backend": "voxcpm2", "voxcpm2": {"instruct": "A young woman"}})
+    )
+    calls: list = []
+
+    async def render(text, *, language, voice, call=None):
+        calls.append(call)
+
+    monkeypatch.setattr(engine, "_render", render)
+    asyncio.run(engine.synthesize("Bonjour.", emotion="cheerful", intensity="high"))
+    asyncio.run(engine.synthesize("Bonjour."))
+    assert calls == [{"instruct": "A young woman, very cheerful tone"}, None]
+    assert "speed" in audio8.VoxCPM2Engine.synthesize.__kwdefaults__

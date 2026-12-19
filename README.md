@@ -564,6 +564,11 @@ on chatterbox (French, 2026-11-18), and keeps the best take:
    chatterbox Multilingual**: `exaggeration` from 0.25 to 2.0 moved arousal by
    less than the take-to-take noise (as resemble-ai/chatterbox issue #355
    reports), so it is kept last, for the engines where it acts.
+   On `voxcpm2` it acts upwards: the dial becomes style words
+   (`very enthusiastic, energetic tone`), and two takes of « On a gagné la
+   finale, je n'en reviens pas ! » measured +3.0 against neutral takes that
+   spread ±2.4 among themselves (2026-12-19). Downwards it does not: `sad`,
+   `calm` and `angry` moved arousal by −2.0 to +0.3, inside that spread.
 
 The neutral reference is the mean of two neutral takes, and a take must move
 arousal by 1.0 to count as activated or calmed: repeated neutral takes of one

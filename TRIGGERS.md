@@ -211,7 +211,10 @@ block landed.
   from the audio. On kokoro, French questions do not rise at all (measured);
   on chatterbox, the same question rises on some takes and not others, and
   `exaggeration` is inert in French (measured; upstream issue #355), so the
-  loop's first lever is a new draw.
+  loop's first lever is a new draw. On voxcpm2 the emotion dial raises
+  arousal (enthusiastic: +3.0 on two takes out of two) but does not lower it;
+  the loop lifts the seed of audio8, qwen3tts and voxcpm2 so a retake is a
+  new draw.
 - **Nothing is uploaded** unless you name `--backend elevenlabs`: every other
   engine runs on this machine, and only the first use downloads weights.
   ElevenLabs needs `ELEVENLABS_API_KEY`; `health` says so without spending a

@@ -53,6 +53,7 @@ import asyncio
 import importlib.metadata
 import importlib.util
 import logging
+import re
 import time
 from pathlib import Path
 from typing import Any
@@ -100,8 +101,9 @@ def _version_tuple(raw: str) -> tuple[int, ...]:
     """
     parts: list[int] = []
     for piece in raw.split(".")[:3]:
-        digits = "".join(ch for ch in piece if ch.isdigit()) or "0"
-        parts.append(int(digits))
+        # Leading digits only: "0rc1" is 0, not the 01 its digits would join to.
+        match = re.match(r"\d+", piece)
+        parts.append(int(match.group()) if match else 0)
     return tuple(parts)
 
 
@@ -406,6 +408,17 @@ class Audio8Engine:
         ValueError
             If ``text`` is empty or whitespace-only.
         """
+        return await self._render(text, language=language, voice=voice)
+
+    async def _render(
+        self,
+        text: str,
+        *,
+        language: str | None,
+        voice: str | None,
+        call: dict[str, Any] | None = None,
+    ) -> AudioResult:
+        """The synthesis itself; ``call`` overrides the configured sampling."""
         import numpy as np
 
         if not text or not text.strip():
@@ -427,7 +440,7 @@ class Audio8Engine:
             text,
             str(reference),
             ref_text,
-            **self._sampling,
+            **{**self._sampling, **(call or {})},
             **self._language_kwargs(lang),
         )
         compute_s = time.perf_counter() - started
@@ -599,6 +612,65 @@ class Qwen3TTSEngine(Audio8Engine):
         return {"lang_code": QWEN3_LANGUAGE_NAMES.get(language, "auto")}
 
 
+#: The narration's emotion tags (the chatterbox vocabulary, see
+#: :data:`~speaker_helper.eardrum.expressive.TAG_AROUSAL`) in the words
+#: VoxCPM2's style control reads. Neutral adds nothing.
+VOXCPM2_EMOTION_STYLE: dict[str, str] = {
+    "cheerful": "cheerful tone",
+    "sad": "sad, subdued tone",
+    "cautious": "cautious, hesitant tone",
+    "enthusiastic": "enthusiastic, energetic tone",
+    "contemplative": "contemplative, thoughtful tone",
+    "warm": "warm tone",
+    "calm": "calm, soft tone",
+    "angry": "angry tone",
+    "whispering": "whispering",
+    "friendly": "friendly tone",
+    "terrified": "terrified, trembling voice",
+}
+
+
+def voxcpm2_style(emotion: str = "neutral", intensity: str = "", speed: float = 1.0) -> str:
+    """Turn a segment's dials into the style words VoxCPM2 reads.
+
+    Parameters
+    ----------
+    emotion : str
+        A narration emotion tag; unknown or neutral adds nothing.
+    intensity : str
+        ``0``–``1`` or ``low``/``medium``/``high``; a low one softens the
+        style with "slightly", a high one strengthens it with "very".
+    speed : float
+        The narration's pace multiplier; below 0.95 reads slower, above 1.05
+        faster.
+
+    Returns
+    -------
+    str
+        Comma-separated style words, empty when every dial is neutral.
+
+    Examples
+    --------
+    >>> voxcpm2_style("cheerful", "high", 1.15)
+    'faster pace, very cheerful tone'
+    >>> voxcpm2_style("neutral")
+    ''
+    """
+    from speaker_helper.backends.chatterbox import _intensity_of
+
+    words: list[str] = []
+    if speed < 0.95:
+        words.append("slower pace")
+    elif speed > 1.05:
+        words.append("faster pace")
+    style = VOXCPM2_EMOTION_STYLE.get((emotion or "").strip().lower(), "")
+    if style:
+        level = _intensity_of(intensity) if intensity else 0.5
+        prefix = "slightly " if level < 0.34 else "very " if level > 0.75 else ""
+        words.append(prefix + style)
+    return ", ".join(words)
+
+
 class VoxCPM2Engine(Audio8Engine):
     """VoxCPM2 2B (OpenBMB, Apache-2.0, 30 languages) through the MLX contract.
 
@@ -616,6 +688,9 @@ class VoxCPM2Engine(Audio8Engine):
     * ``instruct`` (in ``settings.voxcpm2``) describes a voice or a style in
       words, e.g. ``"Une jeune femme, voix chaleureuse et vivante"``; the model
       reads it as a parenthesised prefix of every text;
+    * a segment's ``emotion``, ``intensity`` and pace reach the model as a
+      style in words appended to ``instruct`` (:func:`voxcpm2_style`), so the
+      narration's dials and the prosody loop's levers act on this engine;
     * the knobs are ``cfg_value`` (≥ 2.0), ``inference_timesteps``,
       ``max_tokens`` and ``seed``, and only those set are sent;
     * the decoder runs at 48 kHz, resampled to the shared 24 kHz.
@@ -646,3 +721,27 @@ class VoxCPM2Engine(Audio8Engine):
         raw_seed = knobs.get("seed", DEFAULT_SEED)
         sampling["seed"] = None if raw_seed in (None, "", "none") else int(raw_seed)
         return sampling
+
+    async def synthesize(
+        self,
+        text: str,
+        *,
+        language: str | None = None,
+        voice: str | None = None,
+        speed: float = 1.0,
+        emotion: str = "neutral",
+        intensity: str = "",
+    ) -> AudioResult:
+        """Synthesise ``text``, the segment's dials said to the model in words.
+
+        Unlike :class:`Audio8Engine`, ``speed`` is honoured: it is asked for
+        in the style ("slower pace"), not obtained by resampling, so the pitch
+        stays where it is. The configured ``instruct`` comes first, the style
+        after it.
+        """
+        style = voxcpm2_style(emotion, intensity, speed)
+        if not style:
+            return await self._render(text, language=language, voice=voice)
+        described = self._sampling.get("instruct", "")
+        instruct = f"{described}, {style}" if described else style
+        return await self._render(text, language=language, voice=voice, call={"instruct": instruct})

@@ -645,6 +645,26 @@ premier son n'a pas encore été chronométré. Les prises `fr-voxcpm2-ref.wav`,
 `fr-voxcpm2-design.wav` puis `fr-offline-voxcpm2-long.wav` attendent
 l'oreille du propriétaire dans `samples/`.
 
+Le 2026-12-19, les cadrans d'émotion et de débit d'un segment sont arrivés
+jusqu'à VoxCPM2, traduits en mots de style. Étalonnage selon le protocole
+d'`eardrum --prosody`, graine libérée, trois prises neutres par phrase, deux
+prises par émotion à l'intensité maximale :
+
+| phrase | écart des prises neutres | émotion demandée → décalage d'activation |
+|---|---:|---|
+| « Il est mort hier soir à l'hôpital. » | jusqu'à 1,3 | sad −2,01 / +0,33 · calm −0,78 / +0,22 |
+| « On a gagné la finale, je n'en reviens pas ! » | jusqu'à 2,4 | **enthusiastic +3,02 / +3,00** · angry +0,29 / −1,40 |
+
+Seul `enthusiastic` sort du bruit, sur les deux prises. Le levier
+`stronger_emotion` de la boucle choisit justement `enthusiastic` pour une
+phrase qui appelle de l'activation, il agit donc sur ce moteur dans ce sens.
+Le bruit des prises neutres dépasse ici le pas de 1,0 étalonné sur
+chatterbox, si bien qu'une prise neutre passe parfois pour activée ou
+calmée. Deux phrases ne suffisent pas à fixer un pas propre à VoxCPM2. La
+question « Tu viens ce soir ? » est montée sur deux prises neutres sur
+trois, comme chez chatterbox, quand kokoro ne la fait jamais monter.
+Prises dans `samples/voxcpm2-prosody/`.
+
 ## 9. Sources principales
 
 - TTS Arena V2 (API live) — <https://huggingface.co/spaces/TTS-AGI/TTS-Arena-V2>

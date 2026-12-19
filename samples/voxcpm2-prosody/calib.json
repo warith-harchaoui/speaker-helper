@@ -1,0 +1,66 @@
+[
+ {
+  "text": "Il est mort hier soir à l'hôpital.",
+  "neutral_noise": [
+   0.22,
+   -1.31,
+   1.09
+  ]
+ },
+ {
+  "text": "Il est mort hier soir à l'hôpital.",
+  "emotion": "sad",
+  "shift": -2.01
+ },
+ {
+  "text": "Il est mort hier soir à l'hôpital.",
+  "emotion": "sad",
+  "shift": 0.33
+ },
+ {
+  "text": "Il est mort hier soir à l'hôpital.",
+  "emotion": "calm",
+  "shift": -0.78
+ },
+ {
+  "text": "Il est mort hier soir à l'hôpital.",
+  "emotion": "calm",
+  "shift": 0.22
+ },
+ {
+  "text": "On a gagné la finale, je n'en reviens pas !",
+  "neutral_noise": [
+   -2.43,
+   2.26,
+   0.17
+  ]
+ },
+ {
+  "text": "On a gagné la finale, je n'en reviens pas !",
+  "emotion": "enthusiastic",
+  "shift": 3.02
+ },
+ {
+  "text": "On a gagné la finale, je n'en reviens pas !",
+  "emotion": "enthusiastic",
+  "shift": 3.0
+ },
+ {
+  "text": "On a gagné la finale, je n'en reviens pas !",
+  "emotion": "angry",
+  "shift": 0.29
+ },
+ {
+  "text": "On a gagné la finale, je n'en reviens pas !",
+  "emotion": "angry",
+  "shift": -1.4
+ },
+ {
+  "text": "Tu viens ce soir ?",
+  "contours": [
+   "rise",
+   "rise",
+   "level"
+  ]
+ }
+]
