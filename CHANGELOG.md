@@ -18,6 +18,10 @@ to [Semantic Versioning](https://semver.org/).
 - `_version_tuple("0.7.0rc1")` read `(0, 7, 1)`, the digits of « 0rc1 » joined into 01. It now keeps the leading digits only, so a pre-release no longer passes the mlx-audio floor of the release after it.
 - A lexicon entry written in capitals (two letters or more, no lowercase: `AI`, `MIT`, `GPT-3`) now answers only to the acronym as written. Before, the index was casefolded, so the French `ai` (as in « j'ai ») and the English `AI` shared one slot: « Enterprise AI » was read as the French « ai ». Other entries still match whatever their casing.
 
+### Fixed
+
+- **Every LLM call (lexicon respellings, TTS chunking, the eardrum's respelling proposals, its reading of a sentence's emotion) goes through `best_engine_ai_helper.llm.chat`.** Each one used to take the model name from best-engine yet send the request with the `ollama` client, which always spoke to port 11434. Since best-engine reaches any OpenAI-compatible server (llama-server, vLLM, Ollama), that client asked Ollama for a model only llama-server served. Ollama answered 404; the feature then fell back to its path without a model. The `lexicon-llm` extra no longer installs `ollama`. A test replaces `llm.chat` to check that each call site reaches it.
+
 ## [0.17.0] - 2026-12-07
 
 ### Added

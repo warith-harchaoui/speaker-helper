@@ -142,14 +142,8 @@ def infer_expression(sentence: str, language: str) -> TextExpression | None:
         ``None`` when the LLM stack is unavailable or the answer is malformed.
     """
     try:
-        import best_engine_ai_helper as be
-        import ollama
+        from best_engine_ai_helper import llm
     except ImportError:
-        return None
-    try:
-        model = be.text_model()
-    except Exception as exc:  # noqa: BLE001 - no env file / no detection yet
-        logger.warning("eardrum: best-engine-ai-helper could not resolve a model (%s)", exc)
         return None
     tags = ", ".join(sorted(TAG_AROUSAL))
     prompt = (
@@ -172,15 +166,8 @@ def infer_expression(sentence: str, language: str) -> TextExpression | None:
         "low and negative even when it is written plainly."
     )
     try:
-        reply = ollama.chat(
-            model=model,
-            messages=[{"role": "user", "content": prompt}],
-            options={"temperature": 0.0, "num_predict": 80},
-            format="json",
-            think=False,
-        )
-        return parse_expression(str(reply["message"]["content"]))
-    except Exception as exc:  # noqa: BLE001 - daemon down, model missing, old client
+        return parse_expression(str(llm.chat(prompt, temperature=0.0, kind="llm")))
+    except Exception as exc:  # noqa: BLE001 - server down, model missing, ...
         logger.warning("eardrum: the local LLM did not read the sentence (%s)", exc)
         return None
 

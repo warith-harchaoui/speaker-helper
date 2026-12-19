@@ -68,14 +68,13 @@ def _audio8_cached() -> bool:
     return (_HF_HUB / "models--nativ-community--Audio8-TTS-Realistic-0.6b-4bit").exists()
 
 
-def _ollama_up() -> bool:
-    """Whether a local Ollama daemon answers (the LLM tier's prerequisite)."""
+def _llm_server_up() -> bool:
+    """Whether the server best-engine-ai-helper points at lists a model."""
     try:
-        import ollama
+        from best_engine_ai_helper import server
 
-        ollama.list()
-        return True
-    except Exception:  # noqa: BLE001 - daemon down, client missing, ...
+        return bool(server.served_models())
+    except Exception:  # noqa: BLE001 - server down, helper missing, ...
         return False
 
 
@@ -108,7 +107,7 @@ def test_kokoro_honours_lexicon_ipa_end_to_end(tmp_path: Path) -> None:
 
 
 @pytest.mark.slow
-@pytest.mark.skipif(not _ollama_up(), reason="no local Ollama daemon")
+@pytest.mark.skipif(not _llm_server_up(), reason="no local LLM server")
 def test_llm_respelling_against_the_real_model() -> None:
     """The real resolved model derives a usable respelling for an initialism."""
     from speaker_helper.lexicon import _llm_respelling

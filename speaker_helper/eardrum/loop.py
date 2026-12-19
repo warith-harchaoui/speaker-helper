@@ -354,50 +354,32 @@ def propose_respelling(
         only repeats earlier attempts.
     """
     try:
-        import best_engine_ai_helper as be
-        import ollama
+        from best_engine_ai_helper import llm
     except ImportError:
         return ""
-    try:
-        model = be.text_model()
-    except Exception as exc:  # noqa: BLE001 - no env file / no detection yet
-        logger.warning("eardrum: best-engine-ai-helper could not resolve a model (%s)", exc)
-        return ""
     tried = {a.candidate.casefold() for a in history}
-    messages: list[dict[str, str]] = [
-        {"role": "user", "content": _prompt(word, language, target, history)}
-    ]
+    prompt = _prompt(word, language, target, history)
     for temperature in (0.4, 0.7, 1.0):
         try:
-            reply = ollama.chat(
-                model=model,
-                messages=messages,
-                options={"temperature": temperature, "num_predict": 64},
-                think=False,
-            )
-        except Exception as exc:  # noqa: BLE001 - daemon down, model missing, old client
+            raw = str(llm.chat(prompt, temperature=temperature, kind="llm"))
+        except Exception as exc:  # noqa: BLE001 - server down, model missing, ...
             logger.warning(
-                "eardrum: the local LLM %r did not answer (%s). Pull it (`ollama pull "
-                "%s`) or name an installed one with BEST_LLM_TEXT.",
-                model,
+                "eardrum: the local LLM did not answer (%s). Check the server "
+                "best-engine-ai-helper points at, or name a served model with "
+                "BEST_LLM_TEXT.",
                 exc,
-                model,
             )
             return ""
-        raw = str(reply["message"]["content"])
         answer = _validate_respelling(raw, word)
         if answer and answer.casefold() not in tried:
             return answer
-        # Keep the conversation: telling the model its answer was a repeat
-        # works where only raising the temperature did not.
-        messages += [
-            {"role": "assistant", "content": raw},
-            {
-                "role": "user",
-                "content": f'"{answer or raw.strip()}" was already tried or is not a '
-                "respelling. Give a different one, one line only:",
-            },
-        ]
+        # Keep the conversation, folded into the prompt: telling the model its
+        # answer was a repeat works where only raising the temperature did not.
+        prompt += (
+            f"\n{raw.strip()}\n"
+            f'"{answer or raw.strip()}" was already tried or is not a '
+            "respelling. Give a different one, one line only:"
+        )
         tried.add((answer or raw).casefold())
     return ""
 
@@ -779,8 +761,8 @@ async def tune_word(
         )
     if llm_silent and result.verdict == "unresolved":
         result.note += (
-            " Le LLM local n'a rien proposé : son modèle est-il téléchargé ? "
-            "(`ollama pull`, ou désignez-en un installé avec BEST_LLM_TEXT)."
+            " Le LLM local n'a rien proposé : le serveur que best-engine-ai-helper "
+            "désigne répond-il ? (ou désignez un modèle servi avec BEST_LLM_TEXT)."
         )
     if listener.phoneme_input and result.verdict == "ok" and not (entry and entry.ipa):
         # The engine was never given this IPA before: recording it changes

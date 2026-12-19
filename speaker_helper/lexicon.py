@@ -651,17 +651,11 @@ def _llm_respelling(word: str, language: str, *, ipa: str = "") -> str:
         The respelling, or ``""`` when the LLM stack is unavailable or its
         answer fails validation.
     """
-    # Both imports stay inside the function: the lexicon must work (IPA tier,
+    # The import stays inside the function: the lexicon must work (IPA tier,
     # hand-written respellings) on machines with no LLM stack at all.
     try:
-        import best_engine_ai_helper as be
-        import ollama
+        from best_engine_ai_helper import llm
     except ImportError:
-        return ""
-    try:
-        model = be.text_model()
-    except Exception as exc:  # noqa: BLE001 - no env file / no detection yet
-        logger.warning("lexicon: best-engine-ai-helper could not resolve a model (%s)", exc)
         return ""
     language_name = _LANGUAGE_NAMES.get(language, language)
     # The hint is phrased as ground truth, not a suggestion: when the lexicon
@@ -692,29 +686,10 @@ def _llm_respelling(word: str, language: str, *, ipa: str = "") -> str:
         f'Word: "{word}" — {language_name} respelling:'
     )
     try:
-        reply = ollama.chat(
-            model=model,
-            messages=[{"role": "user", "content": prompt}],
-            # temperature 0 + a tight token budget: the answer is a few
-            # syllables, and anything longer is already a wrong answer.
-            options={"temperature": 0.0, "num_predict": 64},
-            think=False,
-        )
-        answer = str(reply["message"]["content"])
-    except TypeError:
-        # Older ollama clients have no `think` kwarg; retry without it so the
-        # feature does not depend on the client version.
-        try:
-            reply = ollama.chat(
-                model=model,
-                messages=[{"role": "user", "content": prompt}],
-                options={"temperature": 0.0, "num_predict": 64},
-            )
-            answer = str(reply["message"]["content"])
-        except Exception as exc:  # noqa: BLE001 - daemon down, model missing, ...
-            logger.warning("lexicon: LLM call failed for %r (%s)", word, exc)
-            return ""
-    except Exception as exc:  # noqa: BLE001 - daemon down, model missing, ...
+        # temperature 0: the answer is a few syllables, anything longer is
+        # already a wrong answer. best-engine picks the model and the server.
+        answer = str(llm.chat(prompt, temperature=0.0, kind="llm"))
+    except Exception as exc:  # noqa: BLE001 - server down, model missing, ...
         logger.warning("lexicon: LLM call failed for %r (%s)", word, exc)
         return ""
     return _validate_respelling(answer, word)

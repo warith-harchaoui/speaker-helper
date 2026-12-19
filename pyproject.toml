@@ -120,11 +120,11 @@ voxcpm2 = [
     "numpy>=1.24.0",
 ]
 # The pronunciation lexicon's LLM tier: derive missing respellings once with
-# the local model resolved through best-engine-ai-helper (served by Ollama).
-# Optional — hand-written `ipa:`/`respelling:` entries need none of this.
+# the local model resolved through best-engine-ai-helper, which also talks to
+# the server (`llm.chat(kind=...)` exists from 1.9). Optional — hand-written
+# `ipa:`/`respelling:` entries need none of this.
 lexicon-llm = [
     "best-engine-ai-helper>=1.9",
-    "ollama>=0.4",
 ]
 # The Ralph Eardrum Loop: a wav2vec2 phoneme recogniser (torch +
 # transformers) hears each word back, phonemizer + espeak-ng read the carrier

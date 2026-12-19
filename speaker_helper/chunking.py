@@ -179,14 +179,8 @@ def _llm_group_sizes(sentences: list[str], language: str, max_chars: int) -> lis
     """
     # Imports stay inside: chunking must work (greedy path) with no LLM stack.
     try:
-        import best_engine_ai_helper as be
-        import ollama
+        from best_engine_ai_helper import llm
     except ImportError:
-        return None
-    try:
-        model = be.text_model()
-    except Exception as exc:  # noqa: BLE001 - no env file / no detection yet
-        logger.warning("chunking: best-engine-ai-helper could not resolve a model (%s)", exc)
         return None
     # The model sees numbered sentence *previews* with their lengths — enough
     # to spot topic boundaries, cheap enough to answer in a couple of seconds.
@@ -205,29 +199,10 @@ def _llm_group_sizes(sentences: list[str], language: str, max_chars: int) -> lis
         f"{len(sentences)}."
     )
     try:
-        reply = ollama.chat(
-            model=model,
-            messages=[{"role": "user", "content": prompt}],
-            # Deterministic, and the answer is a short array — anything long
-            # is already wrong. Thinking stays off: measured on this stack it
-            # consumes the whole budget without concluding.
-            options={"temperature": 0.0, "num_predict": 128},
-            think=False,
-        )
-        answer = str(reply["message"]["content"])
-    except TypeError:
-        # Older ollama clients lack the `think` kwarg; retry without it.
-        try:
-            reply = ollama.chat(
-                model=model,
-                messages=[{"role": "user", "content": prompt}],
-                options={"temperature": 0.0, "num_predict": 128},
-            )
-            answer = str(reply["message"]["content"])
-        except Exception as exc:  # noqa: BLE001 - daemon down, model missing, ...
-            logger.warning("chunking: LLM call failed (%s) — packing greedily", exc)
-            return None
-    except Exception as exc:  # noqa: BLE001 - daemon down, model missing, ...
+        # Deterministic: the answer is a short array, anything long is
+        # already wrong. best-engine picks the model and the server.
+        answer = str(llm.chat(prompt, temperature=0.0, kind="llm"))
+    except Exception as exc:  # noqa: BLE001 - server down, model missing, ...
         logger.warning("chunking: LLM call failed (%s) — packing greedily", exc)
         return None
     return _validate_group_sizes(answer, expected_total=len(sentences))
