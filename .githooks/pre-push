@@ -1,4 +1,7 @@
 #!/bin/sh
+
+# Credentials first: cheap, and a leak cannot be taken back once pushed.
+"$(git rev-parse --show-toplevel)/.githooks/secret-scan" || exit 1
 # pre-push — local gate for the TTS -> STT fidelity round-trip.
 #
 # CI never runs this: it needs a real vocal-helper transcription, which a
