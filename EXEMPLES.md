@@ -60,8 +60,8 @@ est rapporté plutôt que supposé.
 Tous les exemples Python qui suivent supposent ces deux liaisons, rien de plus :
 
 ```python
-import asyncio                                 # §2-§5, §8, §9, §11 puis §12 sont asynchrones
-from speaker_helper import Speaker, Settings   # la façade ainsi que sa configuration
+import asyncio  # §2-§5, §8, §9, §11 puis §12 sont asynchrones
+from speaker_helper import Speaker, Settings  # la façade ainsi que sa configuration
 ```
 
 Une section qui a besoin d'autre chose (`VoiceSample`, `route`, la couche
@@ -112,6 +112,7 @@ porte donc sur la synthèse plutôt que sur le démarrage.
 import asyncio
 from speaker_helper import Speaker, Settings
 
+
 async def main() -> None:
     async with Speaker(Settings.from_mapping({"engine": "kokoro"})) as spk:
         result = await spk.say("Le temps réel, c'est maintenant.")
@@ -119,6 +120,7 @@ async def main() -> None:
             f.write(result.wav_bytes)
         print(f"{result.duration_s:.2f}s audio, RTF {result.rtf:.2f}")
         # 1.47s audio, RTF 0.94
+
 
 asyncio.run(main())
 ```
@@ -135,6 +137,7 @@ synthétisé.
 import asyncio
 from speaker_helper import Speaker, Settings
 
+
 async def main() -> None:
     text = "Premier segment. Deuxième segment. Et voici le troisième."
     async with Speaker(Settings.from_mapping({"engine": "kokoro"})) as spk:
@@ -146,6 +149,7 @@ async def main() -> None:
         # chunk 0: 1.07s
         # chunk 1: 1.15s
         # chunk 2: 1.43s
+
 
 asyncio.run(main())
 ```
@@ -165,6 +169,7 @@ embarqué du moteur, parce que « téléchargez 340 Mo puis redemandez » répon
 import asyncio
 from speaker_helper import Speaker, Settings
 
+
 async def main() -> None:
     async with Speaker(Settings.from_mapping({"engine": "kokoro"})) as spk:
         listing = await spk.voices()
@@ -175,6 +180,7 @@ async def main() -> None:
         # 54 voices
         # ff_siwis fr female
 
+
 asyncio.run(main())
 ```
 
@@ -184,7 +190,7 @@ présélections de `speaker_helper.voices` portent les noms lisibles :
 ```python
 from speaker_helper import voice_for, voices_for
 
-print(voice_for("fr"))                              # ff_siwis
+print(voice_for("fr"))  # ff_siwis
 print([(v.voice_id, v.name) for v in voices_for("fr")])
 # [('ff_siwis', 'Siwis'), ('bm_george', 'George (fr)')]
 ```
@@ -202,6 +208,7 @@ doit savoir quelle tranche d'audio dit quel bloc :
 import asyncio
 from speaker_helper import Speaker, Settings, cues_to_vtt
 
+
 async def main() -> None:
     segments = [
         {"text": "Ce que la synthèse vocale change", "pause_after_ms": 400},
@@ -215,7 +222,8 @@ async def main() -> None:
         print(cue.index, f"{cue.start_seconds:.2f}-{cue.end_seconds:.2f}", cue.text)
     # 0 0.00-2.13 Ce que la synthèse vocale change
     # 1 2.53-6.06 Le texte devient du son : la page sait quand.
-    print(cues_to_vtt(narration.cues).splitlines()[0])   # WEBVTT
+    print(cues_to_vtt(narration.cues).splitlines()[0])  # WEBVTT
+
 
 asyncio.run(main())
 ```
@@ -278,11 +286,15 @@ routeur).
 ```python
 from speaker_helper import Speaker, Settings
 
-spk = Speaker(Settings.from_mapping({
-    "engine": "kokoro",
-    "voice_id": "ff_siwis",   # voix française explicite
-    "language": "fr",
-}))
+spk = Speaker(
+    Settings.from_mapping(
+        {
+            "engine": "kokoro",
+            "voice_id": "ff_siwis",  # voix française explicite
+            "language": "fr",
+        }
+    )
+)
 result = spk.save("Voix choisie explicitement.", "voice.wav")
 print(result.voice_id, f"{result.duration_s:.2f}s")
 # ff_siwis 1.54s
@@ -305,12 +317,18 @@ raccourci par `audio-helper`.
 import asyncio
 from speaker_helper import Speaker, Settings, VoiceSample
 
+
 async def main() -> None:
     # C'est `backend` qui choisit le moteur ; `engine` n'est qu'une étiquette
     # portée par les résultats.
-    spk = Speaker(Settings.from_mapping({
-        "backend": "chatterbox", "language": "fr",
-    }))
+    spk = Speaker(
+        Settings.from_mapping(
+            {
+                "backend": "chatterbox",
+                "language": "fr",
+            }
+        )
+    )
     async with spk:
         # ne fournir que l'enregistrement : transcription dérivée puis alignée
         voice_id = await spk.clone_voice("my-voice", [VoiceSample("my_voice.wav", "")])
@@ -318,6 +336,7 @@ async def main() -> None:
         result = await spk.say("Je parle maintenant avec la voix clonée.")
         with open("cloned.wav", "wb") as f:
             f.write(result.wav_bytes)
+
 
 asyncio.run(main())
 ```
@@ -332,11 +351,15 @@ serveur REST — réglé une fois, cloné partout) :
 from speaker_helper import Speaker, Settings
 
 # un bloc clone vide -> la voix de référence fournie est utilisée
-spk = Speaker(Settings.from_mapping({
-    "backend": "chatterbox",
-    "clone": {"name": "ref-fr-female"},
-}))
-spk.save("Voix clonée par défaut.", "cloned.wav")   # clone à la première synthèse
+spk = Speaker(
+    Settings.from_mapping(
+        {
+            "backend": "chatterbox",
+            "clone": {"name": "ref-fr-female"},
+        }
+    )
+)
+spk.save("Voix clonée par défaut.", "cloned.wav")  # clone à la première synthèse
 ```
 
 ```bash
@@ -355,12 +378,14 @@ import asyncio
 from speaker_helper import Speaker, Settings
 from speaker_helper.eval import load_dataset, run_eval
 
+
 async def main() -> None:
     # le backend mock n'a besoin d'aucun poids : parfait pour la CI
     async with Speaker(Settings.from_mapping({"backend": "mock"})) as spk:
         report = await run_eval(spk, load_dataset())
     print(report.passed, report.mean_rtf, report.anomaly_rate)
     # True 0.3 0.0
+
 
 asyncio.run(main())
 ```
@@ -387,10 +412,12 @@ from speaker_helper import Speaker, Settings
 from speaker_helper.eval import run_eval
 from speaker_helper.transcription import VocalHelperTranscriber
 
+
 async def main() -> None:
     async with Speaker(Settings.from_mapping({"language": "fr"})) as spk:
         report = await run_eval(spk, transcriber=VocalHelperTranscriber("fr"))
     print(report.mean_wer, report.mean_chrf)
+
 
 asyncio.run(main())
 ```
@@ -423,7 +450,7 @@ print(d2.engine, d2.mode, d2.quality_source, d2.rtf_source)
 
 # Le français est tranché par l'arbitrage du propriétaire, pas par l'argmax --
 # et le routeur le dit, au lieu de retoucher discrètement les scores.
-print(d2.owner_ratified)                            # True
+print(d2.owner_ratified)  # True
 print(d2.justification)
 # offline: engine fixed by the owner's ratified choice for 'fr' (as of
 # 2026-10-28) -- 'chatterbox' (quality=0.780 [prior]). This OVERRIDES the
@@ -433,8 +460,9 @@ print(d2.justification)
 # not an objective and no RTF enters this decision).
 
 # Couper l'arbitrage pour voir le classement non arbitré :
-print(route(RouteRequest(condition="offline", language="fr",
-                         respect_ratification=False)).engine)   # kyutai
+print(
+    route(RouteRequest(condition="offline", language="fr", respect_ratification=False)).engine
+)  # kyutai
 
 # construire un Speaker directement depuis un point de fonctionnement routé :
 spk = Speaker.from_route("online_realtime", language="fr")
@@ -466,7 +494,7 @@ rapports d'évaluation :
 from speaker_helper.eval import pareto_front
 
 # reports = [await run_eval(spk_kokoro), await run_eval(spk_chatterbox), ...]
-best = pareto_front(reports)   # non dominés : haute qualité ET RTF bas
+best = pareto_front(reports)  # non dominés : haute qualité ET RTF bas
 for r in best:
     print(r.backend, r.mean_rtf, r.quality)
 ```
@@ -484,6 +512,7 @@ import asyncio
 from speaker_helper import Settings
 from speaker_helper.eval import format_matrix, run_multilang_eval
 
+
 async def main() -> None:
     reports = await run_multilang_eval(
         Settings.from_mapping({"backend": "kokoro"}),
@@ -495,6 +524,7 @@ async def main() -> None:
     # fr        12     0.242    0.293    0.000    0.750  PASS
     # en        10     0.235    0.268    0.000    0.750  PASS
     # es        10     0.221    0.264    0.000    0.750  PASS
+
 
 asyncio.run(main())
 ```
@@ -517,12 +547,14 @@ import asyncio
 from speaker_helper import Speaker, Settings
 from speaker_helper.sources import from_youtube, revoice
 
+
 async def main() -> None:
-    src = from_youtube("https://youtu.be/…")            # extra: youtube
+    src = from_youtube("https://youtu.be/…")  # extra: youtube
     async with Speaker(Settings.from_mapping({"language": "fr"})) as spk:
-        out = await revoice(src, spk)                   # transcrit (vocal-helper) + re-parle
+        out = await revoice(src, spk)  # transcrit (vocal-helper) + re-parle
     with open("revoiced.wav", "wb") as f:
         f.write(out.wav_bytes)
+
 
 asyncio.run(main())
 ```
@@ -625,11 +657,11 @@ from speaker_helper import Speaker
 # modèle Multilingual -- le meilleur chatterbox documenté qui parle français ;
 # Turbo et base sont anglophones uniquement). Un arbitrage, signalé comme tel.
 spk = Speaker.from_route("offline", language="fr")
-print(spk.route.engine, spk.route.owner_ratified)   # chatterbox True
+print(spk.route.engine, spk.route.owner_ratified)  # chatterbox True
 
 # Anglais -> chatterbox (son backend choisit tout seul le modèle Turbo, vivant)
 spk = Speaker.from_route("offline", language="en")
-print(spk.route.engine)                             # chatterbox
+print(spk.route.engine)  # chatterbox
 
 # Toute autre langue -> le modèle Multilingual de chatterbox (23 langues)
 spk = Speaker.from_route("offline", language="es")
@@ -637,12 +669,12 @@ spk = Speaker.from_route("offline", language="es")
 # hors ligne, aussi bien chronométré soit le moteur : le hors-ligne ne classe
 # pas sur la vitesse, donc il n'en rapporte aucune. En citer une inviterait à
 # la lire comme une raison.
-print(spk.route.engine, spk.route.rtf_source)       # chatterbox not_considered
-print(spk.route.mean_rtf)                           # None
+print(spk.route.engine, spk.route.rtf_source)  # chatterbox not_considered
+print(spk.route.mean_rtf)  # None
 
 # Le streaming temps réel roule sur du mesuré -> kokoro (RTF 0,223 en français)
 spk = Speaker.from_route("online_realtime", language="fr")
-print(spk.route.engine, spk.route.rtf_source)       # kokoro measured
+print(spk.route.engine, spk.route.rtf_source)  # kokoro measured
 ```
 
 Vous préférez la régularité de narratrice de kokoro ? Elle reste à un réglage

@@ -401,11 +401,13 @@ import asyncio
 from speaker_helper import Speaker, Settings
 from speaker_helper.sources import from_youtube, revoice
 
+
 async def main() -> None:
-    src = from_youtube("https://youtu.be/…")                 # extra: youtube
+    src = from_youtube("https://youtu.be/…")  # extra: youtube
     async with Speaker(Settings.from_mapping({"language": "fr"})) as spk:
-        out = await revoice(src, spk)                        # transcribe + re-speak
+        out = await revoice(src, spk)  # transcribe + re-speak
     open("revoiced.wav", "wb").write(out.wav_bytes)
+
 
 asyncio.run(main())
 ```
@@ -517,8 +519,7 @@ From Python:
 from speaker_helper import Settings
 from speaker_helper.eardrum import run_eardrum
 
-report = run_eardrum(Settings.from_mapping({"language": "fr"}),
-                     text=open("chapitre.md").read())
+report = run_eardrum(Settings.from_mapping({"language": "fr"}), text=open("chapitre.md").read())
 for word in report.results:
     print(word.verdict, word.word, word.attempts[word.best].candidate)
 print(report.html)

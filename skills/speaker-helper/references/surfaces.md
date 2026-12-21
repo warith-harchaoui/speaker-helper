@@ -18,13 +18,15 @@ truth and one of them is wrong.
 import asyncio
 from speaker_helper import Speaker, Settings, Segment
 
+
 async def main():
     async with Speaker(Settings.from_mapping({"language": "fr"})) as spk:
-        one = await spk.say("Bonjour.")                 # AudioResult
+        one = await spk.say("Bonjour.")  # AudioResult
         async for chunk in spk.stream("Une réponse."):  # StreamChunk
             ...
         doc = await spk.narrate([Segment(text="Un."), Segment(text="Deux.")])
         open("post.vtt", "w").write(doc.to_vtt())
+
 
 asyncio.run(main())
 ```
