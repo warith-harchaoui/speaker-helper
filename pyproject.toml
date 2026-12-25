@@ -152,15 +152,10 @@ server = [
     "pydantic>=2.6",
     "python-multipart>=0.0.9",
 ]
-# The same routes republished as agent tools. `mcp<2.0` is a pin with a
-# history: fastapi-mcp 0.4.0 against an unpinned mcp SDK raised a TypeError
-# out of `create_app()` — not an ImportError — and that broke every API test,
-# not only the MCP ones. The mount below is guarded against more than
-# ImportError for the same reason.
 mcp = [
     "speaker-helper[server]",
-    "fastapi-mcp>=0.3",
-    "mcp<2.0",
+    "fastmcp>=3.4,<4; python_version < '3.11'",
+    "fastmcp>=4.0,<5; python_version >= '3.11'",
 ]
 # Speech-to-text via vocal-helper: auto-transcribe a voice-clone reference and
 # enable the evaluation round-trip (WER/chrF). Optional — cloning with an
@@ -251,6 +246,7 @@ markers = [
 [tool.ruff]
 line-length = 100
 target-version = "py310"
+extend-exclude = ["*.md"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "W"]

@@ -952,7 +952,10 @@ class TakeSelector:
             heard = features.final.shape if features.final else None
             contour_ok = contour_agrees(expected, heard)
             shift = arousal_shift(features, reference) if reference else None
-            arousal_ok = arousal_agrees(arousal, shift) if shift is not None else True
+            if arousal is not None and shift is not None:
+                arousal_ok = arousal_agrees(arousal, shift)
+            else:
+                arousal_ok = True
             miss = (1.0 if contour_ok is False else 0.0) + (0.0 if arousal_ok else 1.0)
             if shift is not None and not arousal_ok:
                 miss += abs(shift) / AROUSAL_STEP / 10.0

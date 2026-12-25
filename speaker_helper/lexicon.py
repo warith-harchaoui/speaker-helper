@@ -956,7 +956,7 @@ def load_lexicon(settings: Settings) -> Lexicon | None:
         # order and later entries win, which is exactly the layering wanted.
         merged = base + [e for bucket in lexicon._by_lang.values() for e in bucket.values()]
         fusion = Lexicon(merged, path=lexicon.path, llm_enabled=lexicon.llm_enabled)
-        fusion._cache = getattr(lexicon, "_cache", {})
+        fusion._cache = getattr(lexicon, "_cache", {})  # type: ignore[attr-defined]
         lexicon = fusion
     lexicon.load_verified(verified_path_for(settings))
     # `llm: false` in settings wins over the file's own `llm:` key, so an

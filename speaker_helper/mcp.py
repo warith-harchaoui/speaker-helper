@@ -5,7 +5,7 @@ Module summary
 --------------
 There is no second implementation here, and that is the design. The HTTP API
 in :mod:`speaker_helper.api` already describes every operation — its
-parameters, its types, its ``operation_id`` — and ``fastapi-mcp`` turns that
+parameters, its types, its ``operation_id`` — and FastMCP turns that
 description into a tool catalogue. An agent calling ``narrate`` and a shell
 calling ``POST /narrate`` reach the same function, so the two surfaces cannot
 drift into disagreeing about what this package does.

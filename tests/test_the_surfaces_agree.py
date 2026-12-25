@@ -269,7 +269,7 @@ def test_every_documented_command_line_is_accepted(tmp_path) -> None:
 def test_the_api_constructs_and_mounts_its_agent_surface() -> None:
     """Both at once, because the second used to break the first.
 
-    fastapi-mcp 0.4.0 raised a TypeError out of create_app() and a guard that
+    fastmcp 0.4.0 raised a TypeError out of create_app() and a guard that
     only caught ImportError let it through — so an optional surface took down
     every API test. The app must construct either way.
     """
@@ -280,7 +280,7 @@ def test_the_api_constructs_and_mounts_its_agent_surface() -> None:
     paths = {route.path for route in app.routes}
     assert "/synth" in paths and "/narrate" in paths
     # /mcp only when the extra is installed; its absence must not be a failure.
-    pytest.importorskip("fastapi_mcp")
+    pytest.importorskip("fastmcp")
     assert "/mcp" in paths
 
 

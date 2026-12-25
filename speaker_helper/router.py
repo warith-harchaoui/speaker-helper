@@ -450,8 +450,8 @@ def _points_from_reports(reports: Sequence[object]) -> list[OperatingPoint]:
         points.append(
             OperatingPoint(
                 engine=str(engine),
-                quality=float(r.quality),
-                mean_rtf=float(r.mean_rtf),
+                quality=float(r.quality),  # type: ignore[attr-defined]
+                mean_rtf=float(r.mean_rtf),  # type: ignore[attr-defined]
                 quality_source=str(getattr(r, "quality_source", "prior")),
                 rtf_source="measured",
                 backend=str(getattr(r, "backend", "kokoro")),
@@ -750,7 +750,10 @@ def _best_quality(front: Sequence[object], *, tie_break_faster: bool) -> Operati
         The winning candidate.
     """
     # Normalise wrappers back to the underlying OperatingPoint for a uniform key.
-    unwrapped = [p.point if isinstance(p, _ParetoAdapter) else p for p in front]
+    unwrapped: list[OperatingPoint] = [
+        p.point if isinstance(p, _ParetoAdapter) else p  # type: ignore[misc]
+        for p in front
+    ]
 
     def _key(p: OperatingPoint) -> tuple[float, float]:
         # Sort by quality descending (negate) then RTF ascending; an unknown RTF

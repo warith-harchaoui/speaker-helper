@@ -614,28 +614,35 @@ def _mount_mcp(app: FastAPI) -> None:
     The pin that makes the pairing work lives in the ``mcp`` extra.
     """
     try:
-        from fastapi_mcp import FastApiMCP
+        from contextlib import asynccontextmanager
+
+        from fastmcp import FastMCP
     except ImportError:
-        # The ordinary case: installed without the `mcp` extra.
         return
 
     try:
-        server = FastApiMCP(
-            app,
+        server = FastMCP.from_fastapi(
+            app=app,
             name="speaker-helper",
-            description=(
+            instructions=(
                 "Speech synthesis as agent tools: say a sentence, list the "
                 "voices, clone one from a recording, narrate a document "
                 "with the cues that say where each block is spoken, and run "
                 "the Ralph Eardrum Loop that checks pronunciation by ear."
             ),
         )
-        # Newer releases split mount() into transport-specific mount_http()
-        # and mount_sse(); fall back so a range of versions keeps working.
-        if hasattr(server, "mount_http"):
-            server.mount_http()
-        else:  # pragma: no cover - legacy fastapi-mcp
-            server.mount()
+        mcp_app = server.http_app(path="/mcp", json_response=True)
+        orig_lifespan = app.router.lifespan_context
+
+        @asynccontextmanager
+        async def _combined_lifespan(target_app):
+            async with orig_lifespan(target_app):
+                async with mcp_app.lifespan(target_app):
+                    yield
+
+        app.router.lifespan_context = _combined_lifespan
+        for route in mcp_app.routes:
+            app.router.routes.append(route)
     except Exception as exc:  # pragma: no cover - version-pairing guard
         logger.warning(
             f"MCP surface not mounted ({type(exc).__name__}: {exc}). The HTTP "

@@ -253,7 +253,7 @@ def fresh_draws(settings: Settings) -> Settings:
         return settings
     knobs = dict(getattr(settings, settings.backend, None) or {})
     knobs["seed"] = None
-    return dataclasses.replace(settings, **{settings.backend: knobs})
+    return dataclasses.replace(settings, **{settings.backend: knobs})  # type: ignore[arg-type]
 
 
 def for_streaming(settings: Settings) -> Settings:
@@ -360,7 +360,9 @@ def _kyutai_factory(settings: Settings) -> TTSEngine:
     """Lazily build the Kyutai TTS backend (native French + English)."""
     from speaker_helper.backends.kyutai import KyutaiEngine
 
-    return KyutaiEngine(settings)
+    # Intentionally omits `speed` (the model has no pitch-preserving rate
+    # control); Speaker.narrate checks inspect.signature before passing it.
+    return KyutaiEngine(settings)  # type: ignore[return-value]
 
 
 register_backend("kyutai", _kyutai_factory)
@@ -370,7 +372,8 @@ def _audio8_factory(settings: Settings) -> TTSEngine:
     """Lazily build the Audio8 cloning backend (MLX)."""
     from speaker_helper.backends.audio8 import Audio8Engine
 
-    return Audio8Engine(settings)
+    # Intentionally omits `speed` (see _kyutai_factory).
+    return Audio8Engine(settings)  # type: ignore[return-value]
 
 
 register_backend("audio8", _audio8_factory)
@@ -380,7 +383,8 @@ def _qwen3tts_factory(settings: Settings) -> TTSEngine:
     """Lazily build the Qwen3-TTS cloning backend (MLX)."""
     from speaker_helper.backends.audio8 import Qwen3TTSEngine
 
-    return Qwen3TTSEngine(settings)
+    # Intentionally omits `speed` (see _kyutai_factory).
+    return Qwen3TTSEngine(settings)  # type: ignore[return-value]
 
 
 register_backend("qwen3tts", _qwen3tts_factory)
