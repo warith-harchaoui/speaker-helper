@@ -6,6 +6,19 @@ to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- **The Windows console fix comes from os-helper.** The cp1252 fix of the previous release now calls os-helper's `console_never_refuses_a_character()` in place of a local copy of that function. os-helper 4.3.0 is the new minimum.
+- **The floor of best-engine-ai-helper rises to 1.14.2.** Release 1.14.1 pins `mcp<2`, which fastmcp 4 contradicts. With both requested, pip fell back in silence on an older best-engine-ai-helper.
+- **The MCP (Model Context Protocol) surface runs on FastMCP.** Installing the `[mcp]` extra now pulls `fastmcp` in place of `fastapi-mcp` and its `mcp<2` cap, which clashed with every package needing version 2 of the `mcp` library. Python 3.11 and later get fastmcp 4, built on `mcp` 2.x, while Python 3.10 gets fastmcp 3, which stays on `mcp` 1.x. Every HTTP route is published as a tool at the same `/mcp` path, as before.
+
+### Fixed
+
+- **`backend=auto` no longer picks an engine that is not installed.** The router ranks the whole catalogue, installed or not, so `health` and `synth` failed on a machine with `[kokoro]` alone. The choice recorded for the language (chatterbox in French) wins where its engine is installed. Otherwise auto falls back on kokoro, with a warning that names the install command of the routed engine.
+- **`--engine kokoro` without `--backend` selects kokoro.** The engine name was a label only: the backend stayed `auto`, so `speaker-helper --engine kokoro voices` listed the voices of another engine.
+- **A missing chatterbox says "not installed".** The error read "upgrade it", which sent the reader after a version problem on a package they never had. It now gives `pip install 'speaker-helper[chatterbox]'`.
+- **The README installs the `[kokoro]` extra**, for kokoro is the voice it presents as the default.
+
 ## [0.18.0] - 2026-12-19
 
 ### Added
