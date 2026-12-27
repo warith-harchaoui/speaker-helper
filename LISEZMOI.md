@@ -175,8 +175,8 @@ Travaillez dans un environnement Python dédié. Si vous ne savez pas en configu
 ### Depuis PyPI
 
 ```bash
-# cœur
-pip install speaker-helper
+# cœur, avec la voix par défaut (Kokoro, ONNX Runtime, sans torch)
+pip install "speaker-helper[kokoro]"
 # avec extras (serveur et STT pour clonage/aller-retour d'éval) :
 pip install "speaker-helper[server,stt]"
 ```

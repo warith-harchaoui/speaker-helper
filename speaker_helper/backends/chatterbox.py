@@ -374,6 +374,13 @@ class ChatterboxEngine:
                         "chatterbox-tts is not installed. Install it with:\n"
                         "    pip install 'speaker-helper[chatterbox]'"
                     ) from exc
+            elif check_install() != 0:
+                # Not installed at all: "upgrade it" sent the reader looking
+                # for a version problem on a package they never had.
+                raise RuntimeError(
+                    "chatterbox-tts is not installed. Install it with:\n"
+                    "    pip install 'speaker-helper[chatterbox]'"
+                ) from None
             else:
                 # `from None`: the ImportError behind this is an implementation
                 # detail; the actionable story is "your install is too old".

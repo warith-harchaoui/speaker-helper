@@ -69,6 +69,7 @@ import os_helper as osh
 
 from speaker_helper import __version__
 from speaker_helper.config import Settings
+from speaker_helper.engine import available_backends
 from speaker_helper.speaker import Speaker
 from speaker_helper.types import DEFAULT_SPEECH_BITRATE
 
@@ -90,6 +91,13 @@ def _settings_from_args(args: SimpleNamespace) -> Settings:
         settings.backend = args.backend
     if getattr(args, "engine", None):
         settings.engine = args.engine
+        # `--engine kokoro` alone used to be a label: the backend stayed
+        # `auto`, which routed elsewhere, and the README's
+        # `speaker-helper --engine kokoro voices` listed another engine's
+        # voice. An engine that names a backend now picks it, unless
+        # --backend says otherwise.
+        if not getattr(args, "backend", None) and args.engine.lower() in available_backends():
+            settings.backend = args.engine.lower()
     if getattr(args, "voice", None):
         settings.voice = args.voice
     if getattr(args, "voice_sample", None):

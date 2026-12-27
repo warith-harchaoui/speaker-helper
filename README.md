@@ -170,8 +170,8 @@ We recommend using Python environments. Check this link if you're unfamiliar wit
 ### From PyPI
 
 ```bash
-# core
-pip install speaker-helper
+# core, plus the default voice (Kokoro, ONNX Runtime, no torch)
+pip install "speaker-helper[kokoro]"
 # with extras (server, and STT for cloning/eval round-trip):
 pip install "speaker-helper[server,stt]"
 ```

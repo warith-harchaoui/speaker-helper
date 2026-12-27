@@ -56,6 +56,7 @@ Warith HARCHAOUI — https://linkedin.com/in/warith-harchaoui
 from __future__ import annotations
 
 import dataclasses
+import importlib.util
 import io
 import logging
 import math
@@ -208,8 +209,50 @@ def resolve_auto(settings: Settings) -> Settings:
         # loud: a silent fallback is how a default stops matching its docs.
         logger.info("backend=auto: router declined (%s); falling back to kokoro", exc)
         return dataclasses.replace(settings, backend="kokoro", engine="kokoro")
+    if not _installed(decision.backend) and _installed("kokoro"):
+        # The router ranks the whole catalogue, installed or not. Following it
+        # onto an engine this machine lacks failed `health` and `synth` for a
+        # newcomer who had installed [kokoro], as the README says, then proposed
+        # torch. The owner's choice still wins wherever its engine is present.
+        logger.warning(
+            "backend=auto: the router chose %s, which is not installed here "
+            "(pip install 'speaker-helper[%s]'); using kokoro, which is.",
+            decision.backend,
+            decision.backend,
+        )
+        return dataclasses.replace(settings, backend="kokoro", engine="kokoro")
     logger.info("backend=auto -> %s. %s", decision.backend, decision.justification)
     return dataclasses.replace(settings, backend=decision.backend, engine=decision.engine)
+
+
+#: Top-level modules that tell whether a routed backend is installed, looked up
+#: with ``find_spec`` so that asking costs no import (chatterbox would load
+#: torch). A backend missing from the table counts as installed.
+_BACKEND_MODULES: dict[str, tuple[str, ...]] = {
+    "kokoro": ("kokoro_onnx",),
+    "chatterbox": ("chatterbox", "chatterbox_tts"),
+    "kyutai": ("moshi", "moshi_mlx"),
+    "openvoice": ("openvoice",),
+    "audio8": ("mlx_audio",),
+}
+
+
+def _installed(backend: str) -> bool:
+    """Whether ``backend``'s runtime package is importable, without importing it.
+
+    Parameters
+    ----------
+    backend : str
+        A backend name from :data:`_BACKEND_MODULES`.
+
+    Returns
+    -------
+    bool
+        ``True`` when one of its modules is found, or when the backend is not
+        in the table.
+    """
+    names = _BACKEND_MODULES.get(backend)
+    return names is None or any(importlib.util.find_spec(n) is not None for n in names)
 
 
 #: Backends whose engine depends on ``settings.mode``: ``auto`` routes on it,
