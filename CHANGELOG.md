@@ -18,6 +18,8 @@ to [Semantic Versioning](https://semver.org/).
 - **`--engine kokoro` without `--backend` selects kokoro.** The engine name was a label only: the backend stayed `auto`, so `speaker-helper --engine kokoro voices` listed the voices of another engine.
 - **A missing chatterbox says "not installed".** The error read "upgrade it", which sent the reader after a version problem on a package they never had. It now gives `pip install 'speaker-helper[chatterbox]'`.
 - **The README installs the `[kokoro]` extra**, for kokoro is the voice it presents as the default.
+- **The journal goes to stderr.** The CLI called `osh.init_logging()` without `stdout=False`. That function writes to stdout by default. Progress lines reached `health --json | jq` or `out=$(speaker-helper synth …)` in place of the result.
+- **`synth` prints the path it wrote.** The file was named only in a progress line, so a script had no clean output to read. stdout now carries that path alone.
 
 ## [0.18.0] - 2026-12-19
 

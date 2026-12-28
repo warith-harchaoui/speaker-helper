@@ -177,6 +177,7 @@ def _cmd_synth(args: SimpleNamespace, settings: Settings) -> int:
                     args.out,
                     first_ttfa or 0.0,
                 )
+                print(args.out)
             else:
                 # Offline path: one call yields the whole audio at once.
                 result = await spk.say(text)
@@ -186,6 +187,8 @@ def _cmd_synth(args: SimpleNamespace, settings: Settings) -> int:
                 logger.info(
                     "wrote %s (%.2fs audio, RTF %.2f)", args.out, result.duration_s, result.rtf
                 )
+                # The path is the result a script reads; the line above is progress.
+                print(args.out)
         return 0
 
     return asyncio.run(run())
@@ -763,8 +766,9 @@ def cli(ctx: click.Context, **globals_: object) -> None:
     precede it, as in: speaker-helper --backend mock synth "hi"
     """
     # Configure the ecosystem logging surface once, at the entry point, so
-    # INFO-level progress is visible rather than swallowed.
-    osh.init_logging()
+    # INFO-level progress is visible rather than swallowed. It goes to stderr:
+    # stdout carries the result alone, for whatever pipe reads it.
+    osh.init_logging(stdout=False)
     # Stash the global options for the sub-command handlers to merge in.
     ctx.obj = dict(globals_)
 
