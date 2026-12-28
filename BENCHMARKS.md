@@ -4,7 +4,7 @@ Measured with the built-in evaluation gate, one report per language, voice
 auto-picked per language and warmed up:
 
 ```bash
-speaker-helper eval --languages fr,en,es --json report.json
+speaker-helper eval --languages fr,en,es --json-out report.json
 ```
 
 Quality is the engine prior (no transcriber in these runs); anomaly rate is the

@@ -6,6 +6,11 @@ to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed (breaking)
+
+- **`route` and `eval` write their file with `--json-out`.** `--json PATH` wrote a file here, while md2star, podcast-helper and discussion-helper read `--json` as "print JSON". Scripts that pass `--json decision.json` now pass `--json-out decision.json`.
+- **Every JSON output is one envelope, `{"ok", "data", "error"}`.** `health` wraps its report in it. `route`, `eval` and `voices` print it with the new `--json` flag. `ok` says the command did its job, so an engine that is down keeps `ok` true and exits 1. A failure while JSON was asked for sets `ok` to false and puts the exception type and its message in `error`. Read `.data.status` where a script read `.status`.
+
 ### Changed
 
 - **The Windows console fix comes from os-helper.** The cp1252 fix of the previous release now calls os-helper's `console_never_refuses_a_character()` in place of a local copy of that function. os-helper 4.3.0 is the new minimum.

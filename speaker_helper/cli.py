@@ -58,6 +58,7 @@ Warith HARCHAOUI — https://linkedin.com/in/warith-harchaoui
 from __future__ import annotations
 
 import asyncio
+import dataclasses
 import logging
 import sys
 from pathlib import Path
@@ -67,7 +68,7 @@ from typing import TYPE_CHECKING
 import click
 import os_helper as osh
 
-from speaker_helper import __version__
+from speaker_helper import __version__, envelope
 from speaker_helper.config import Settings
 from speaker_helper.engine import available_backends
 from speaker_helper.speaker import Speaker
@@ -358,12 +359,12 @@ def _cmd_health(args: SimpleNamespace, settings: Settings) -> int:
     Exits non-zero when the backend could not synthesise, so this works as a
     gate in a script rather than only as something to read.
     """
-    import json
 
     async def run() -> int:
         async with Speaker(settings) as spk:
             report = await spk.engine.health()
-        sys.stdout.write(json.dumps(report, indent=2, sort_keys=True) + "\n")
+        # ok says the check ran; the exit code says whether the engine is up.
+        envelope.emit(report)
         return 0 if report.get("status") == "ok" else 1
 
     return asyncio.run(run())
@@ -382,6 +383,9 @@ def _cmd_voices(args: SimpleNamespace, settings: Settings) -> int:
         """
         async with Speaker(settings) as spk:
             listing = await spk.voices(args.engine)
+            if args.as_json:
+                envelope.emit([dataclasses.asdict(voice) for voice in listing.voices])
+                return 0
             # This is user-facing CLI output, so writing to stdout is correct.
             for voice in listing.voices:
                 sys.stdout.write(
@@ -434,15 +438,17 @@ def _cmd_route(args: SimpleNamespace, settings: Settings) -> int:
             )
         )
     except ValueError as exc:
-        # An infeasible/invalid request is a usage error, not a crash.
-        logger.error("routing failed: %s", exc)
-        return 2
+        # An infeasible/invalid request is a usage error (exit 2), not a crash.
+        raise click.UsageError(f"routing failed: {exc}") from exc
     # Optional machine-readable dump before the human summary.
     if args.json_out is not None:
         args.json_out.write_text(
             json.dumps(decision.to_dict(), ensure_ascii=False, indent=2), encoding="utf-8"
         )
         logger.info("wrote decision JSON to %s", args.json_out)
+    if args.as_json:
+        envelope.emit(decision.to_dict())
+        return 0
     # User-facing verdict on stdout: the headline choice plus the justification.
     # No RTF on an offline verdict. Speed is not an objective there, so the
     # router hands us mean_rtf=None; printing "mean_rtf=n/a" would still put the
@@ -552,14 +558,16 @@ def _cmd_eval_multilang(args: SimpleNamespace, settings: Settings, thresholds: T
         reports = await run_multilang_eval(
             settings, languages, thresholds=thresholds, transcriber=transcriber
         )
-        # Human-readable per-language matrix on stdout.
-        sys.stdout.write(format_matrix(reports) + "\n")
+        matrix = {lang: r.to_dict() for lang, r in reports.items()}
+        # The envelope for a program, the per-language matrix for a reader.
+        if args.as_json:
+            envelope.emit(matrix)
+        else:
+            sys.stdout.write(format_matrix(reports) + "\n")
         # Optional machine-readable dump for CI artifacts / dashboards.
         if args.json_out is not None:
             args.json_out.write_text(
-                json.dumps(
-                    {lang: r.to_dict() for lang, r in reports.items()}, ensure_ascii=False, indent=2
-                ),
+                json.dumps(matrix, ensure_ascii=False, indent=2),
                 encoding="utf-8",
             )
             logger.info("wrote JSON matrix to %s", args.json_out)
@@ -643,6 +651,9 @@ def _cmd_eval(args: SimpleNamespace, settings: Settings) -> int:
                 json.dumps(report.to_dict(), ensure_ascii=False, indent=2), encoding="utf-8"
             )
             logger.info("wrote JSON report to %s", args.json_out)
+        if args.as_json:
+            envelope.emit(report.to_dict())
+            return 0 if report.passed else 1
         # User-facing verdict on stdout so it is greppable / pipeable.
         sys.stdout.write(
             f"backend={report.backend} engine={settings.engine} cases={report.n_cases}\n"
@@ -726,31 +737,10 @@ def _run(ctx: click.Context, command: str, **fields: object) -> None:
     raise SystemExit(_HANDLERS[command](args, settings))
 
 
-#: Failures that come from outside the code: one line on stderr, exit 1.
-_ANTICIPATED = (OSError, ValueError, ImportError, RuntimeError)
+class _Group(envelope.Group):
+    """The command group: one JSON envelope, one error line (see envelope)."""
 
-
-class _OneLineErrors(click.Group):
-    """The command group, whose anticipated failures read as one line.
-
-    A file, the network, a missing extra or a bad option value failed: the
-    reader gets ``Error: <type>: <message>`` on stderr and exit 1, not the
-    traceback. Ctrl-C exits 130. Any other exception is a bug here and goes
-    through whole. The traceback still reaches the journal at DEBUG level.
-    """
-
-    def invoke(self, ctx: click.Context) -> object:
-        try:
-            return super().invoke(ctx)
-        # click's own Exit and Abort are RuntimeErrors: they pass untouched.
-        except (click.exceptions.Exit, click.Abort, click.ClickException):
-            raise
-        except KeyboardInterrupt:
-            click.echo("interrupted", err=True)
-            raise click.exceptions.Exit(130) from None
-        except _ANTICIPATED as exc:
-            logger.debug("command failed", exc_info=True)
-            raise click.ClickException(f"{type(exc).__name__}: {exc}") from exc
+    json_by_default = frozenset({"health"})
 
 
 # The global options live on the GROUP, not on each command, so they precede
@@ -761,7 +751,7 @@ class _OneLineErrors(click.Group):
 # it from the installed distribution metadata reports whatever was last
 # pip-installed, which an editable checkout then misreports.
 @click.group(
-    cls=_OneLineErrors,
+    cls=_Group,
     context_settings={"help_option_names": ["-h", "--help"]},
     epilog="⭐️ on GitHub: https://github.com/warith-harchaoui/speaker-helper",
 )
@@ -848,12 +838,13 @@ def clone(ctx: click.Context) -> None:
     "--quality-floor", "quality_floor", type=float, default=None, help="Reject quality below this."
 )
 @click.option(
-    "--json",
+    "--json-out",
     "json_out",
     type=click.Path(path_type=Path),
     default=None,
     help="Write decision JSON here.",
 )
+@click.option("--json", "as_json", is_flag=True, help="Print the decision as a JSON envelope.")
 @click.pass_context
 def route(
     ctx: click.Context,
@@ -862,6 +853,7 @@ def route(
     rtf_budget: float | None,
     quality_floor: float | None,
     json_out: Path | None,
+    as_json: bool,
 ) -> None:
     """Choose the best engine + mode for a condition (online real-time / offline)."""
     # _cmd_route reads args.language directly; the global --language may be None,
@@ -876,6 +868,7 @@ def route(
         rtf_budget=rtf_budget,
         quality_floor=quality_floor,
         json_out=json_out,
+        as_json=as_json,
     )
 
 
@@ -1079,13 +1072,14 @@ def health(ctx: click.Context) -> None:
 
 
 @cli.command(name="voices")
+@click.option("--json", "as_json", is_flag=True, help="Print the voices as a JSON envelope.")
 @click.pass_context
-def voices_cmd(ctx: click.Context) -> None:
+def voices_cmd(ctx: click.Context, as_json: bool) -> None:
     """List preset voices for an engine (uses the global --engine)."""
     # Named voices_cmd (not voices) to avoid shadowing; registered as "voices".
     # The engine to list comes from the global --engine, which precedes the
     # sub-command: `speaker-helper --engine kokoro voices`.
-    _run(ctx, "voices")
+    _run(ctx, "voices", as_json=as_json)
 
 
 @cli.command(name="eval")
@@ -1094,12 +1088,13 @@ def voices_cmd(ctx: click.Context) -> None:
     "--thresholds", type=click.Path(path_type=Path), default=None, help="Thresholds YAML."
 )
 @click.option(
-    "--json",
+    "--json-out",
     "json_out",
     type=click.Path(path_type=Path),
     default=None,
     help="Write JSON report here.",
 )
+@click.option("--json", "as_json", is_flag=True, help="Print the report as a JSON envelope.")
 @click.option("--languages", default=None, help="Comma-separated languages (e.g. fr,en,es).")
 @click.option(
     "--transcribe", is_flag=True, default=False, help="Round-trip WER/chrF via vocal-helper."
@@ -1110,6 +1105,7 @@ def eval_cmd(
     dataset: Path | None,
     thresholds: Path | None,
     json_out: Path | None,
+    as_json: bool,
     languages: str | None,
     transcribe: bool,
 ) -> None:
@@ -1123,6 +1119,7 @@ def eval_cmd(
         dataset=dataset,
         thresholds=thresholds,
         json_out=json_out,
+        as_json=as_json,
         languages=languages,
         transcribe=transcribe,
     )

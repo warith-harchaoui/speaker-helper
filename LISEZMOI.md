@@ -300,6 +300,15 @@ speaker-helper --backend mock eval               # verrouille la qualité (sans 
 speaker-helper --clone synth "Bonjour." -o cloned.wav
 ```
 
+Pour un programme, stdout ne porte que le résultat et le journal part sur
+stderr. `health` écrit du JSON. `route`, `eval` et `voices` en écrivent avec
+`--json`. Chacune de ces sorties est une enveloppe à trois clés, `ok`, `data`
+et `error`. `ok` dit que la commande a fait son travail. Un `health` qui
+trouve le moteur en panne garde donc `ok` à vrai et sort en 1. Une panne met
+`ok` à faux et range le type de l'exception et son message dans `error`.
+`--json-out CHEMIN` écrit le résultat nu de `route` ou d'`eval` dans un
+fichier.
+
 ### Serveur API REST
 
 ```bash
@@ -362,7 +371,7 @@ spk = Speaker.from_route("offline", language="fr")
 
 ```bash
 speaker-helper --language fr route --condition online_realtime
-speaker-helper route --condition offline --json decision.json
+speaker-helper route --condition offline --json-out decision.json
 ```
 
 Les nouveaux moteurs sont caractérisés dans l'*étude* compagne (RTF, MOS et
@@ -634,7 +643,7 @@ speaker-helper --backend mock eval                 # déterministe, sans modèle
 # mean_rtf=0.3 p95_rtf=0.3 anomaly_rate=0.0 quality=1.0 (prior)
 # PASS
 
-speaker-helper eval --languages fr,en,es --json report.json    # le vrai moteur
+speaker-helper eval --languages fr,en,es --json-out report.json    # le vrai moteur
 # lang   cases  mean_rtf  p95_rtf  anomaly  quality  verdict
 # fr        12     0.223    0.261    0.000    0.750  PASS
 # en        10     0.237    0.299    0.000    0.750  PASS

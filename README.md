@@ -289,6 +289,14 @@ speaker-helper --backend mock eval               # gate quality (no engine neede
 speaker-helper --clone synth "Bonjour." -o cloned.wav
 ```
 
+For a program, stdout carries the result alone and the journal goes to stderr.
+`health` prints JSON. `route`, `eval` and `voices` print it with `--json`. Each
+of these outputs is one envelope with three keys, `ok`, `data` and `error`.
+`ok` says the command did its job, so a `health` that finds the engine down
+keeps `ok` true and exits 1. A failure sets `ok` to false and puts the
+exception type and its message in `error`. `--json-out PATH` writes the bare
+result of `route` or `eval` to a file.
+
 ### REST API server
 
 ```bash
@@ -349,7 +357,7 @@ spk = Speaker.from_route("offline", language="fr")
 
 ```bash
 speaker-helper --language fr route --condition online_realtime
-speaker-helper route --condition offline --json decision.json
+speaker-helper route --condition offline --json-out decision.json
 ```
 
 New engines are characterised in the companion *study* (measured RTF / MOS /
@@ -603,7 +611,7 @@ speaker-helper --backend mock eval                 # deterministic, no model
 # mean_rtf=0.3 p95_rtf=0.3 anomaly_rate=0.0 quality=1.0 (prior)
 # PASS
 
-speaker-helper eval --languages fr,en,es --json report.json    # the real engine
+speaker-helper eval --languages fr,en,es --json-out report.json    # the real engine
 # lang   cases  mean_rtf  p95_rtf  anomaly  quality  verdict
 # fr        12     0.223    0.261    0.000    0.750  PASS
 # en        10     0.237    0.299    0.000    0.750  PASS

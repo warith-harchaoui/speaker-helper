@@ -248,7 +248,7 @@ def test_every_documented_command_line_is_accepted(tmp_path) -> None:
     rejected = []
     for name, lineno, argv in lines:
         argv = [
-            str(fixture) if arg.endswith(".json") and argv[i - 1] != "--json" else arg
+            str(fixture) if arg.endswith(".json") and argv[i - 1] != "--json-out" else arg
             for i, arg in enumerate(argv)
         ]
         argv = [str(document) if arg.endswith(".md") else arg for arg in argv]

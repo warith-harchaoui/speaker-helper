@@ -42,11 +42,15 @@ pip install "speaker-helper[kokoro,server]"   # from a clone: pip install -e ".[
 speaker-helper install-voice                  # fetch the default engine's weights, once
 speaker-helper health
 # {
-#   "engine": "kokoro",
-#   "loaded": false,
-#   "sample_rate": 24000,
-#   "status": "ok",
-#   "weights": "/Users/you/.cache/speaker-helper/kokoro"
+#   "ok": true,
+#   "data": {
+#     "engine": "kokoro",
+#     "loaded": false,
+#     "sample_rate": 24000,
+#     "status": "ok",
+#     "weights": "/Users/you/.cache/speaker-helper/kokoro"
+#   },
+#   "error": null
 # }
 ```
 
@@ -383,7 +387,7 @@ speaker-helper --backend mock eval
 # backend=mock engine=auto cases=12
 # mean_rtf=0.3 p95_rtf=0.3 anomaly_rate=0.0 quality=1.0 (prior)
 # PASS
-speaker-helper --engine kokoro eval --json report.json
+speaker-helper --engine kokoro eval --json-out report.json
 ```
 
 `run_eval` warms the engine up before it times anything, so the first case does
@@ -517,7 +521,7 @@ consumes.
 
 ```bash
 # CLI: one matrix, gates on every language (exit 1 if any fails)
-speaker-helper --engine kokoro eval --languages fr,en,es --json matrix.json
+speaker-helper --engine kokoro eval --languages fr,en,es --json-out matrix.json
 ```
 
 ---
@@ -781,9 +785,9 @@ speaker-helper --language fr route --condition online_realtime
 # boundary; margin absorbs TTFA + jitter). 1/4 candidates keep up; on the
 # 1-point Pareto front, chose 'kokoro' …
 
-speaker-helper route --condition offline --json decision.json
+speaker-helper route --condition offline --json-out decision.json
 speaker-helper --backend mock eval                               # exit 1 if the bar is missed
-speaker-helper --engine kokoro eval --languages fr,en,es --json matrix.json
+speaker-helper --engine kokoro eval --languages fr,en,es --json-out matrix.json
 ```
 
 Cloning (§8), re-voicing (§12) and the server (§6):
