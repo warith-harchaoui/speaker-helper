@@ -726,6 +726,33 @@ def _run(ctx: click.Context, command: str, **fields: object) -> None:
     raise SystemExit(_HANDLERS[command](args, settings))
 
 
+#: Failures that come from outside the code: one line on stderr, exit 1.
+_ANTICIPATED = (OSError, ValueError, ImportError, RuntimeError)
+
+
+class _OneLineErrors(click.Group):
+    """The command group, whose anticipated failures read as one line.
+
+    A file, the network, a missing extra or a bad option value failed: the
+    reader gets ``Error: <type>: <message>`` on stderr and exit 1, not the
+    traceback. Ctrl-C exits 130. Any other exception is a bug here and goes
+    through whole. The traceback still reaches the journal at DEBUG level.
+    """
+
+    def invoke(self, ctx: click.Context) -> object:
+        try:
+            return super().invoke(ctx)
+        # click's own Exit and Abort are RuntimeErrors: they pass untouched.
+        except (click.exceptions.Exit, click.Abort, click.ClickException):
+            raise
+        except KeyboardInterrupt:
+            click.echo("interrupted", err=True)
+            raise click.exceptions.Exit(130) from None
+        except _ANTICIPATED as exc:
+            logger.debug("command failed", exc_info=True)
+            raise click.ClickException(f"{type(exc).__name__}: {exc}") from exc
+
+
 # The global options live on the GROUP, not on each command, so they precede
 # the sub-command: `speaker-helper --engine kokoro voices`, never the reverse.
 # `-h` is declared next to `--help` because the short spelling is the first
@@ -734,6 +761,7 @@ def _run(ctx: click.Context, command: str, **fields: object) -> None:
 # it from the installed distribution metadata reports whatever was last
 # pip-installed, which an editable checkout then misreports.
 @click.group(
+    cls=_OneLineErrors,
     context_settings={"help_option_names": ["-h", "--help"]},
     epilog="⭐️ on GitHub: https://github.com/warith-harchaoui/speaker-helper",
 )
