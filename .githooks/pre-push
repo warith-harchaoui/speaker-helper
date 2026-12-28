@@ -95,7 +95,7 @@ fi
 # read back from the report.
 REPORT="$(mktemp -t speaker-helper-eval)"
 echo "pre-push: running the TTS -> vocal-helper STT round-trip (WER/chrF gate)..."
-"$CLI" eval --transcribe --json "$REPORT" >/dev/null 2>&1
+"$CLI" eval --transcribe --json-out "$REPORT" >/dev/null 2>&1
 if ! "$PY" - "$REPORT" <<'CHECK'
 import json, sys
 report = json.load(open(sys.argv[1]))
