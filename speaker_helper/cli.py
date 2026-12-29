@@ -67,8 +67,9 @@ from typing import TYPE_CHECKING
 
 import click
 import os_helper as osh
+from os_helper import envelope
 
-from speaker_helper import __version__, envelope
+from speaker_helper import __version__
 from speaker_helper.config import Settings
 from speaker_helper.engine import available_backends
 from speaker_helper.speaker import Speaker

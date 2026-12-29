@@ -2,7 +2,7 @@
 Every JSON the CLI prints is one envelope, ``{ok, data, error}``.
 
 The suite settled the contract on 2026-12-28 (see
-:mod:`speaker_helper.envelope`). Two things changed here for it. ``route``
+:mod:`os_helper.envelope`). Two things changed here for it. ``route``
 and ``eval`` took ``--json PATH`` to write a file, while every other brick
 reads ``--json`` as "print JSON": the file option is now ``--json-out``, and
 ``--json`` prints the envelope. ``health``, JSON by default, is wrapped too.
@@ -62,7 +62,7 @@ def test_an_infeasible_route_is_a_failed_envelope() -> None:
     payload = _envelope(result.stdout)
     assert payload["ok"] is False
     assert payload["data"] is None
-    assert payload["error"]["type"] == "UsageError"
+    assert payload["error"]["type"] == "ValueError"
 
 
 def test_a_failure_in_json_mode_is_a_failed_envelope() -> None:

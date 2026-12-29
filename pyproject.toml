@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "speaker-helper"
-version = "0.18.0"
+version = "0.19.0"
 description = "Speaker Helper — speech synthesis that runs in your process: say a sentence, stream a reply, or narrate a document with the timed track that lets a page follow along. Kokoro by default (no server), voice cloning through OpenVoice and Chatterbox. The inverse of vocal-helper: text in, speech out. Library + CLI + REST API + MCP + skill, with a built-in evaluation gate."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -47,24 +47,18 @@ classifiers = [
 #   The model arrives with `[kokoro]`.
 dependencies = [
     # Ecosystem building blocks, resolved from PyPI (no more git pins).
-    # Capped below 4 like every other member of the suite. Uncapped, a future
-    # os-helper 4.0.0 would be installed silently and break at runtime --
-    # os-helper 3.0.0 was itself a breaking release (it dropped its CLI).
     # The floor stays at 1.7.2: the nine functions used here (init_logging,
     # info/warning/error, join, file_exists, temporary_folder,
     # make_temporary_directory, download_file) are long-standing basics,
     # and raising a floor without exercising it would just be a guess.
-    "os-helper>=4.3.0,<5",
+    "os-helper>=4.4.0",
     "audio-helper>=2.6.0",
     "pyyaml>=6.0",
     "numpy>=1.24",
     "soundfile>=0.12",
     # click powers the one command line (`speaker-helper`). Core, not an
-    # extra: the CLI is not optional, so its dependency cannot be either. The
-    # cap is the suite's: click 9 already announces removals (`__version__`
-    # goes in 9.1), and the group/option API here has not been tried against
-    # it.
-    "click>=8.1,<9",
+    # extra: the CLI is not optional, so its dependency cannot be either.
+    "click>=8.1",
 ]
 
 [project.optional-dependencies]
@@ -124,7 +118,7 @@ voxcpm2 = [
 # the server (`llm.chat(kind=...)` exists from 1.9). Optional — hand-written
 # `ipa:`/`respelling:` entries need none of this.
 lexicon-llm = [
-    "best-engine-ai-helper>=1.14.2,<2",
+    "best-engine-ai-helper>=1.14.2",
 ]
 # The Ralph Eardrum Loop: a wav2vec2 phoneme recogniser (torch +
 # transformers) hears each word back, phonemizer + espeak-ng read the carrier
@@ -154,18 +148,18 @@ server = [
 ]
 mcp = [
     "speaker-helper[server]",
-    "fastmcp>=3.4,<4; python_version < '3.11'",
-    "fastmcp>=4.0,<5; python_version >= '3.11'",
+    "fastmcp>=3.4; python_version < '3.11'",
+    "fastmcp>=4.0; python_version >= '3.11'",
 ]
 # Speech-to-text via vocal-helper: auto-transcribe a voice-clone reference and
 # enable the evaluation round-trip (WER/chrF). Optional — cloning with an
 # explicit transcript and speed/anomaly evaluation work without it.
-# The ceiling admits 5.x: the only call is ``vocal_helper.transcribe_pcm(pcm, sr,
+# No upper bound: the only call is ``vocal_helper.transcribe_pcm(pcm, sr,
 # language=...)``, unchanged in 4.0.0 and 5.0.0, whose majors are about which ASR
 # engine, which diarizer and which live diarization latency a pipeline picks by
 # default, none of which this extra touches.
 stt = [
-    "vocal-helper>=2.0.0,<6",
+    "vocal-helper>=2.0.0",
 ]
 # Speech-to-speech sources (speaker_helper.sources): bring in audio to re-voice.
 youtube = [
