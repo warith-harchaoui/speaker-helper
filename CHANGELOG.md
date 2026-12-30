@@ -6,6 +6,11 @@ to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- **`install-voice` downloads through os-helper.** A stalled read now times out instead of hanging. A dropped connection is retried and resumed, with a progress bar on stderr. Kokoro's and the eardrum's weights still land at their old paths, checked against their pinned sizes.
+- **os-helper 5.0.0 is the floor.** Requests to ElevenLabs and to Wiktionary, for the eardrum, go through its `http_request`, with unchanged statuses, retries and error messages. A reference recording passed as bytes is written to its own temporary folder, as podcast sources already were.
+
 ## [0.19.0] - 2026-12-29
 
 ### Changed (breaking)

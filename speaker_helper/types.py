@@ -24,11 +24,12 @@ Warith HARCHAOUI — https://linkedin.com/in/warith-harchaoui
 from __future__ import annotations
 
 import io
-import tempfile
 import wave
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal
+
+import os_helper as osh
 
 # A synthesis run targets one of two modes: ``offline`` optimises
 # throughput/quality, ``streaming`` optimises time to first audio by splitting
@@ -116,7 +117,7 @@ def write_audio(
         frame_rate = handle.getframerate()
         channels = handle.getnchannels()
 
-    with tempfile.TemporaryDirectory(prefix="speaker-helper-write-") as tmp:
+    with osh.temporary_folder(prefix="speaker-helper-write-") as tmp:
         source = Path(tmp) / "audio.wav"
         source.write_bytes(wav_bytes)
         ah.sound_converter(

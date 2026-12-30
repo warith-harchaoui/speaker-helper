@@ -3,8 +3,9 @@
 # Core dependency contract:
 # - The engine runs **in this process**. There is no server to start and no
 #   port to configure, so there is no HTTP client here either; the weights are
-#   fetched once by ``speaker-helper install-voice`` (stdlib ``urllib``).
-# - Part of the AI Helpers ecosystem: logging via ``os-helper``, audio
+#   fetched once by ``speaker-helper install-voice`` (``osh.download_file``).
+# - Part of the AI Helpers ecosystem: downloads, temporary files and HTTP
+#   requests via ``os-helper`` (5.0.0 brings ``http_request``), audio
 #   slicing/concatenation via ``audio-helper`` (both on PyPI).
 # - Audio crosses the backend boundary as WAV ``bytes``; soundfile/numpy decode
 #   it to measure duration and to concatenate streaming chunks.
@@ -15,7 +16,7 @@
 #     pip install -r requirements.txt      # runtime only
 #     pip install -e .                     # same, from the package metadata
 
-os-helper>=4.4.0
+os-helper>=5.0.0
 audio-helper>=2.6.0
 pyyaml>=6.0
 numpy>=1.24

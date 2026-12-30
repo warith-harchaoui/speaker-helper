@@ -616,10 +616,9 @@ class ChatterboxEngine:
             # An in-memory sample has to reach the model as a file: it takes a
             # path, not bytes. Written beside the cache rather than to a
             # temporary that a later generate() would find deleted.
-            import tempfile
+            import os_helper as osh
 
-            handle = tempfile.NamedTemporaryFile(suffix=".wav", delete=False)
-            handle.write(first.read_bytes())
-            handle.close()
-            self._reference = Path(handle.name)
+            folder = osh.make_temporary_directory(prefix="speaker-helper-ref-")
+            self._reference = Path(osh.join(folder, "reference.wav"))
+            self._reference.write_bytes(first.read_bytes())
         return str(self._reference)

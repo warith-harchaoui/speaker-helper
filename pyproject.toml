@@ -47,11 +47,11 @@ classifiers = [
 #   The model arrives with `[kokoro]`.
 dependencies = [
     # Ecosystem building blocks, resolved from PyPI (no more git pins).
-    # The floor stays at 1.7.2: the nine functions used here (init_logging,
-    # info/warning/error, join, file_exists, temporary_folder,
-    # make_temporary_directory, download_file) are long-standing basics,
-    # and raising a floor without exercising it would just be a guess.
-    "os-helper>=4.4.0",
+    # 5.0.0 is the floor: `osh.http_request` arrives there, and the
+    # ElevenLabs client and the eardrum's polite client send through it. The
+    # rest (init_logging, join, file_exists, temporary_folder,
+    # make_temporary_directory, download_file) is older.
+    "os-helper>=5.0.0",
     "audio-helper>=2.6.0",
     "pyyaml>=6.0",
     "numpy>=1.24",

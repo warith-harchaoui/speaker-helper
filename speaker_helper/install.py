@@ -32,8 +32,9 @@ Warith HARCHAOUI — https://linkedin.com/in/warith-harchaoui
 from __future__ import annotations
 
 import sys
-import urllib.request
 from pathlib import Path
+
+import os_helper as osh
 
 from speaker_helper.backends.kokoro import CACHE_ROOT as KOKORO_CACHE
 from speaker_helper.backends.kokoro import model_paths as kokoro_paths
@@ -77,33 +78,19 @@ INSTALLABLE: dict[str, str] = {
 
 
 def _download(url: str, dest: Path) -> None:
-    """Download ``url`` to ``dest``, printing a progress line.
+    """Download ``url`` to ``dest`` through ``osh.download_file``.
 
-    Writes to a ``.part`` file and renames on completion, so an interrupted
-    download never leaves something at the final path that looks finished.
+    Bytes land in a ``.part`` file renamed on completion, so an interrupted
+    download never leaves something at the final path that looks finished. A
+    stalled read times out, a dropped connection is retried and resumed, and a
+    progress bar shows on a terminal.
     """
     dest.parent.mkdir(parents=True, exist_ok=True)
-    partial = dest.with_suffix(dest.suffix + ".part")
     print(f"→ downloading {url}")
     print(f"  into {dest}")
-    with urllib.request.urlopen(url) as response:  # noqa: S310 - pinned release URL
-        total = int(response.headers.get("Content-Length", "0"))
-        read = 0
-        with open(partial, "wb") as out:
-            while True:
-                buffer = response.read(1 << 20)
-                if not buffer:
-                    break
-                out.write(buffer)
-                read += len(buffer)
-                if total:
-                    print(
-                        f"  …{100.0 * read / total:5.1f}%  "
-                        f"({read / 1e6:.1f} / {total / 1e6:.1f} MB)",
-                        end="\r",
-                    )
-    print()
-    partial.replace(dest)
+    # The callers already skip a file of the right size: anything here is
+    # missing or short, so it is fetched again.
+    osh.download_file(url, str(dest), overwrite=True)
 
 
 def install_kokoro(*, force: bool = False) -> int:

@@ -540,12 +540,9 @@ class Audio8Engine:
         else:
             # The model takes a path, not bytes; kept on disk (not a temporary
             # a later generate() would find deleted), as in the chatterbox one.
-            import tempfile
-
-            handle = tempfile.NamedTemporaryFile(suffix=".wav", delete=False)
-            handle.write(first.read_bytes())
-            handle.close()
-            reference = Path(handle.name)
+            folder = osh.make_temporary_directory(prefix="speaker-helper-ref-")
+            reference = Path(osh.join(folder, "reference.wav"))
+            reference.write_bytes(first.read_bytes())
         if first.reference_text.strip():
             self._transcripts[reference] = first.reference_text.strip()
         elif self.NEEDS_TRANSCRIPT:

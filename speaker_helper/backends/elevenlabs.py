@@ -60,10 +60,10 @@ import asyncio
 import json
 import os
 import time
-import urllib.error
 import urllib.parse
-import urllib.request
 from typing import Any
+
+import os_helper as osh
 
 from speaker_helper.config import Settings
 from speaker_helper.types import AudioResult, Voice, VoiceList, VoiceSample
@@ -172,18 +172,16 @@ class ElevenLabsEngine:
         if query:
             url += "?" + urllib.parse.urlencode(query, doseq=True)
         data = json.dumps(body).encode("utf-8") if body is not None else None
-        request = urllib.request.Request(url, data=data, method=method)
-        request.add_header("xi-api-key", self._api_key)
+        headers = {"xi-api-key": self._api_key}
         if data is not None:
-            request.add_header("Content-Type", "application/json")
-        try:
-            with urllib.request.urlopen(request, timeout=self._timeout_s) as response:
-                return response.read()
-        except urllib.error.HTTPError as exc:
-            detail = exc.read()[:300].decode("utf-8", "replace")
-            raise RuntimeError(
-                f"elevenlabs {method} {path} failed: HTTP {exc.code}: {detail}"
-            ) from None
+            headers["Content-Type"] = "application/json"
+        answer = osh.http_request(
+            url, method=method, data=data, headers=headers, timeout=self._timeout_s
+        )
+        if not answer.ok:
+            detail = answer.body[:300].decode("utf-8", "replace")
+            raise RuntimeError(f"elevenlabs {method} {path} failed: HTTP {answer.status}: {detail}")
+        return answer.body
 
     def _voice_for(self, lang: str, voice: str | None) -> str:
         return voice or self._settings.voice or self._voice_by_lang.get(lang) or DEFAULT_VOICE_ID

@@ -161,9 +161,16 @@ def test_only_the_words_own_part_of_a_full_name_is_kept() -> None:
 class _FakeResponse:
     """A urlopen() answer carrying a JSON body."""
 
+    status = 200
+    headers: dict[str, str] = {}
+
     def __init__(self, body: bytes) -> None:
         """Keep the body."""
         self.body = body
+
+    def geturl(self) -> str:
+        """The answered URL."""
+        return "https://x"
 
     def read(self) -> bytes:
         """The body."""

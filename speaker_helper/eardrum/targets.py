@@ -42,13 +42,12 @@ import logging
 import random
 import re
 import time
-import urllib.error
 import urllib.parse
-import urllib.request
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
+import os_helper as osh
 import yaml
 
 from speaker_helper import __version__
@@ -390,18 +389,19 @@ class PoliteClient:
             if elapsed < gap:
                 self._sleep(gap - elapsed)
             self._last = time.monotonic()
-            request = urllib.request.Request(full, headers={"User-Agent": USER_AGENT})
             retry_after = 0.0
             try:
-                with urllib.request.urlopen(request, timeout=20) as response:  # noqa: S310
-                    return json.loads(response.read().decode("utf-8"))
-            except urllib.error.HTTPError as exc:
-                if exc.code not in (429, 503):
-                    logger.warning("eardrum: %s answered %s for %s", host, exc.code, full)
-                    return None
-                retry_after = float(exc.headers.get("Retry-After") or 0)
-            except (urllib.error.URLError, TimeoutError, OSError) as exc:
+                answer = osh.http_request(full, headers={"User-Agent": USER_AGENT}, timeout=20)
+            except OSError as exc:
+                # No answer at all: refused connection, timeout, unknown host.
                 logger.warning("eardrum: %s unreachable (%s)", host, exc)
+            else:
+                if answer.ok:
+                    return json.loads(answer.body.decode("utf-8"))
+                if answer.status not in (429, 503):
+                    logger.warning("eardrum: %s answered %s for %s", host, answer.status, full)
+                    return None
+                retry_after = float(answer.headers.get("retry-after") or 0)
             # Full jitter, with the server's Retry-After as a floor.
             wait = max(retry_after, random.uniform(0, min(self.cap, self.base * 2**attempt)))
             logger.info("eardrum: %s refused, waiting %.1fs before retrying", host, wait)

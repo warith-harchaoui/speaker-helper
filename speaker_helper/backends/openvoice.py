@@ -285,12 +285,11 @@ class OpenVoiceEngine:
         if isinstance(first.audio, str):
             reference = Path(first.audio)
         else:
-            import tempfile
+            import os_helper as osh
 
-            handle = tempfile.NamedTemporaryFile(suffix=".wav", delete=False)
-            handle.write(first.read_bytes())
-            handle.close()
-            reference = Path(handle.name)
+            folder = osh.make_temporary_directory(prefix="speaker-helper-ref-")
+            reference = Path(osh.join(folder, "reference.wav"))
+            reference.write_bytes(first.read_bytes())
 
         if reference != self._reference:
             self._reference = reference

@@ -31,6 +31,12 @@ from speaker_helper.config import Settings
 
 
 class _Response(io.BytesIO):
+    status = 200
+    headers: dict[str, str] = {}
+
+    def geturl(self) -> str:
+        return "https://api.elevenlabs.io"
+
     def __enter__(self) -> _Response:
         return self
 
