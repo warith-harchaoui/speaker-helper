@@ -6,16 +6,7 @@ to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-### Changed
-
-- **`install-voice` downloads through os-helper.** A stalled read now times out instead of hanging. A dropped connection is retried and resumed, with a progress bar on stderr. Kokoro's and the eardrum's weights still land at their old paths, checked against their pinned sizes.
-- **os-helper 5.0.0 is the floor.** Requests to ElevenLabs and to Wiktionary, for the eardrum, go through its `http_request`, with unchanged statuses, retries and error messages. A reference recording passed as bytes is written to its own temporary folder, as podcast sources already were.
-
-### Fixed
-
-- **The Kokoro health check no longer loads onnxruntime.** It imported `kokoro_onnx` to learn whether the package is installed. That import alone loads onnxruntime. It now asks `importlib.util.find_spec`, which finds the package without running it.
-
-## [0.19.0] - 2026-12-29
+## [0.19.0] - 2026-12-31
 
 ### Changed (breaking)
 
@@ -24,6 +15,8 @@ to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **`install-voice` downloads through os-helper.** A stalled read now times out instead of hanging. A dropped connection is retried and resumed, with a progress bar on stderr. Kokoro's and the eardrum's weights still land at their old paths, checked against their pinned sizes.
+- **os-helper 5.0.0 is the floor.** Requests to ElevenLabs and to Wiktionary, for the eardrum, go through its `http_request`, with unchanged statuses, retries and error messages. A reference recording passed as bytes is written to its own temporary folder, as podcast sources already were.
 - **Dependencies keep a floor only.** No requirement has an upper bound any more (`os-helper>=4.3.0` instead of `os-helper>=4.3.0,<5`). A cap published on PyPI stays frozen there, so each major of a sibling forced a release of this package before the two would install together.
 - **The JSON envelope comes from os-helper.** The command line builds on `os_helper.envelope` from os-helper 4.4.0, which replaces this package's own copy. An infeasible `route --json` now names the error that caused it (`ValueError`) instead of `UsageError`, still with exit 2.
 - **The Windows console fix comes from os-helper.** The cp1252 fix of the previous release now calls os-helper's `console_never_refuses_a_character()` in place of a local copy of that function. os-helper 4.3.0 is the new minimum.
@@ -32,6 +25,7 @@ to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- **The Kokoro health check no longer loads onnxruntime.** It imported `kokoro_onnx` to learn whether the package is installed. That import alone loads onnxruntime. It now asks `importlib.util.find_spec`, which finds the package without running it.
 - **A failure from outside the code reads as one line.** `--backend nope` printed the whole stack of the router to say that no backend has that name. A bad option value, a missing file or a missing extra now ends on a single line on stderr that names the exception type and its message, with exit code 1. Ctrl-C exits 130. Any other exception is a bug of this package and keeps its traceback, so that the bug gets reported.
 - **`backend=auto` no longer picks an engine that is not installed.** The router ranks the whole catalogue, installed or not, so `health` and `synth` failed on a machine with `[kokoro]` alone. The choice recorded for the language (chatterbox in French) wins where its engine is installed. Otherwise auto falls back on kokoro, with a warning that names the install command of the routed engine.
 - **`--engine kokoro` without `--backend` selects kokoro.** The engine name was a label only: the backend stayed `auto`, so `speaker-helper --engine kokoro voices` listed the voices of another engine.
