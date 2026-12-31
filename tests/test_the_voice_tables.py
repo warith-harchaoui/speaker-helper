@@ -164,12 +164,24 @@ def test_cloning_is_refused_rather_than_ignored() -> None:
 
 def test_health_names_what_is_missing_without_loading_anything() -> None:
     """A health check that pays for an ONNX session is not a readiness probe."""
+    # A fresh interpreter: in the suite, an earlier test may already have
+    # imported onnxruntime, which would hide the import or fake it.
+    import json
+    import subprocess
     import sys
 
-    engine = KokoroEngine(Settings())
-    report = asyncio.run(engine.health())
+    probe = (
+        "import asyncio, json, sys\n"
+        "from speaker_helper.backends.kokoro import KokoroEngine\n"
+        "from speaker_helper.config import Settings\n"
+        "report = asyncio.run(KokoroEngine(Settings()).health())\n"
+        "report['onnxruntime_loaded'] = 'onnxruntime' in sys.modules\n"
+        "print(json.dumps(report, default=str))\n"
+    )
+    out = subprocess.run([sys.executable, "-c", probe], capture_output=True, text=True, check=True)
+    report = json.loads(out.stdout.strip().splitlines()[-1])
     assert report["engine"] == "kokoro"
     assert report["status"] in {"ok", "unavailable"}
     if report["status"] == "unavailable":
         assert report["fix"], "an unavailable engine must say what would fix it"
-    assert "onnxruntime" not in sys.modules or report["status"] == "ok"
+    assert not report["onnxruntime_loaded"]

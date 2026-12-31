@@ -51,6 +51,11 @@ fi
 # `-m "not slow"` and `--cov-fail-under=70` mirror the workflow exactly: a
 # local gate that blocks a push CI would accept is worse than no local gate,
 # and so is one that waves through what CI will reject.
+# The checkout being pushed comes first on the import path: an editable
+# install points at the main clone, so a push from a worktree would test the
+# main clone's code (and measure no coverage of the pushed files).
+PYTHONPATH="$(git rev-parse --show-toplevel)${PYTHONPATH:+:$PYTHONPATH}"
+export PYTHONPATH
 if command -v pytest >/dev/null 2>&1; then
   echo "pre-push: pytest (fast suite, coverage-gated)..."
   pytest -q -m "not slow" \

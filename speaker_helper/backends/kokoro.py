@@ -46,6 +46,7 @@ from __future__ import annotations
 
 import asyncio
 import importlib
+import importlib.util
 import io
 import re
 import time
@@ -600,9 +601,8 @@ class KokoroEngine:
         Answers without loading the model: a health check that pays for an
         ONNX session is one nobody puts in a readiness probe.
         """
-        try:
-            importlib.import_module("kokoro_onnx")
-        except ImportError:
+        # find_spec, not import: importing kokoro_onnx loads onnxruntime.
+        if importlib.util.find_spec("kokoro_onnx") is None:
             return {
                 "status": "unavailable",
                 "engine": "kokoro",
